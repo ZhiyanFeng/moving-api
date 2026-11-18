@@ -78,33 +78,37 @@ INSERT INTO moving_services (code, name, description, is_active) VALUES
     ('STORAGE_SOLUTIONS',  'Storage Solutions',        'Short-term and long-term storage options', TRUE);
 
 -- =============================================================
--- Property Types: used to estimate truck size
+-- Move Scopes: used to estimate truck size, scoped to a moving service
 -- =============================================================
-INSERT INTO property_types (slug, display_name, category, section_name, room_count, is_basement, estimated_cubic_feet, display_order) VALUES
+INSERT INTO move_scopes (moving_service_id, slug, display_name, category, section_name, room_count, is_basement, estimated_cubic_feet, display_order) VALUES
     -- =================================================================
-    -- CATEGORY 1: House (Contains "Full House" and "Basement Suite")
+    -- RESIDENTIAL_MOVING - CATEGORY 1: House (Contains "Full House" and "Basement Suite")
     -- =================================================================
-    ('2-bed-house',     '2 Bedroom', 'House', 'Full House',     2, false, 1100, 10),
-    ('3-bed-house',     '3 Bedroom', 'House', 'Full House',     3, false, 1500, 20),
-    ('4-bed-house',     '4 Bedroom', 'House', 'Full House',     4, false, 2000, 30),
-    ('5-bed-house',     '5+ Bedroom','House', 'Full House',     5, false, 2600, 40),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-house',     '2 Bed',  'House', 'Full House',     2, false, 1100, 10),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-house',     '3 Bed',  'House', 'Full House',     3, false, 1500, 20),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '4-bed-house',     '4 Bed',  'House', 'Full House',     4, false, 2000, 30),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '5-bed-house',     '5+ Bed','House',  'Full House',     5, false, 2600, 40),
 
-    ('1-bed-basement',  '1 Bed',     'House', 'Basement Suite', 1, true,  550,  50),
-    ('2-bed-basement',  '2 Bed',     'House', 'Basement Suite', 2, true,  800,  60),
-    ('3-bed-basement',  '3 Bed',     'House', 'Basement Suite', 3, true,  1100, 70),
-
-    -- =================================================================
-    -- CATEGORY 2: Townhouse (Dedicated Top Tab)
-    -- =================================================================
-    ('2-bed-townhouse', '2 Bedroom', 'Townhouse', 'Townhouse',  2, false, 950,  10),
-    ('3-bed-townhouse', '3 Bedroom', 'Townhouse', 'Townhouse',  3, false, 1250, 20),
-    ('4-bed-townhouse', '4 Bedroom', 'Townhouse', 'Townhouse',  4, false, 1600, 30),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-basement',  '2 Bed',     'House', 'Basement Suite', 2, true,  800,  60),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-basement',  '3 Bed',     'House', 'Basement Suite', 3, true,  1100, 70),
 
     -- =================================================================
-    -- CATEGORY 3: Apartment / Condo
+    -- RESIDENTIAL_MOVING - CATEGORY 2: Townhouse (Dedicated Top Tab)
     -- =================================================================
-    ('studio-apt',      'Studio',    'Apartment', 'Apartment',  0, false, 400,  10),
-    ('1-bed-apt',       '1 Bedroom', 'Apartment', 'Apartment',  1, false, 600,  20),
-    ('2-bed-apt',       '2 Bedroom', 'Apartment', 'Apartment',  2, false, 900,  30),
-    ('3-bed-apt',       '3 Bedroom', 'Apartment', 'Apartment',  3, false, 1200, 40);
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-townhouse', '2 Bed', 'Townhouse', 'Townhouse',  2, false, 950,  10),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-townhouse', '3 Bed', 'Townhouse', 'Townhouse',  3, false, 1250, 20),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '4-bed-townhouse', '4 Bed', 'Townhouse', 'Townhouse',  4, false, 1600, 30),
+
+    -- =================================================================
+    -- RESIDENTIAL_MOVING - CATEGORY 3: Apartment / Condo
+    -- =================================================================
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), 'studio-apt',      'Studio', 'Apartment', 'Apartment',  0, false, 400,  10),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-apt',       '2 Bed',  'Apartment', 'Apartment',  2, false, 900,  30),
+    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-apt',       '3 Bed',  'Apartment', 'Apartment',  3, false, 1200, 40),
+
+    -- =================================================================
+    -- SMALL_MOVING - Single Room / Dorm and Furniture / Specific Items
+    -- =================================================================
+    ((SELECT id FROM moving_services WHERE code = 'SMALL_MOVING'), 'single-room-dorm',        'Single Room / Dorm',         'Small Move', 'Small Move', 1, false, 300, 10),
+    ((SELECT id FROM moving_services WHERE code = 'SMALL_MOVING'), 'furniture-specific-items', 'Furniture / Specific Items', 'Small Move', 'Small Move', 0, false, 150, 20);
 

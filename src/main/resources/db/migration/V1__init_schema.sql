@@ -74,10 +74,12 @@ CREATE TABLE moving_services (
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Represents the fixed categories of homes (e.g. '3-bedroom-house'), used to
--- estimate truck size / cubic feet for a move.
-CREATE TABLE property_types (
+-- Represents the fixed categories of a move within a given moving service
+-- (e.g. '3-bedroom-house' under Residential Moving, 'single-room-dorm' under
+-- Small Moving), used to estimate truck size / cubic feet for a move.
+CREATE TABLE move_scopes (
     id                   BIGSERIAL     PRIMARY KEY,
+    moving_service_id    BIGINT        NOT NULL REFERENCES moving_services(id) ON DELETE CASCADE,
     slug                 VARCHAR(50)   NOT NULL UNIQUE,    -- e.g. '2-bed-house', '2-bed-basement'
     display_name         VARCHAR(100)  NOT NULL,           -- e.g. '2 Bedroom'
     category             VARCHAR(50)   NOT NULL,           -- e.g. 'House', 'Townhouse', 'Apartment', 'Storage'
@@ -196,11 +198,21 @@ CREATE TABLE rfqs (
     origin_address      JSONB NOT NULL,
     destination_address JSONB NOT NULL,
     move_date           DATE  NOT NULL,
+
+    -- Lets the customer signal they can shift the move date by a few days if
+    -- it helps match with a mover, without changing the requested move_date.
+    is_flexible_date    BOOLEAN NOT NULL DEFAULT FALSE,
+
     notes               TEXT,
 
     -- Ad-hoc items needing special handling (e.g. piano, pool table), captured
     -- as free-form JSON since there is no inventory catalog table backing this.
     specialty_items     JSONB NOT NULL DEFAULT '[]'::jsonb,
+
+    -- Optional extra services selected from the fixed catalog in
+    -- AdditionalServiceType (e.g. packing help), captured as a JSON array
+    -- since there is no need for a join table on this small, fixed set.
+    additional_services JSONB NOT NULL DEFAULT '[]'::jsonb,
 
     -- Driving distance between origin/destination, fetched once from the
     -- Google Distance Matrix API at create/update time so movers can see
@@ -218,6 +230,21 @@ CREATE TABLE rfqs (
     created_by          VARCHAR(255),
     updated_by          VARCHAR(255)
 );
+-- Photos attached to an RFQ, stored in S3 and referenced here by object key.
+-- A separate table (rather than a JSONB column on rfqs) is used because
+-- photos are added/removed independently of the rest of the RFQ and need
+-- their own ordering/audit metadata.
+CREATE TABLE rfq_photos (
+    id            UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
+    rfq_id        UUID        NOT NULL REFERENCES rfqs(id) ON DELETE CASCADE,
+    s3_object_key TEXT        NOT NULL,
+    display_order SMALLINT    NOT NULL DEFAULT 0,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by    VARCHAR(255),
+    updated_by    VARCHAR(255)
+);
+
 CREATE TYPE bid_pricing_type AS ENUM ('FIXED', 'HOURLY');
 
 CREATE TABLE bids (
@@ -311,6 +338,7 @@ CREATE INDEX idx_mover_service_areas_mover_id    ON mover_service_areas(mover_id
 CREATE INDEX idx_mover_service_areas_sub_area_id ON mover_service_areas(sub_area_id);
 CREATE INDEX idx_mover_services_mover_id   ON mover_services(mover_id);
 CREATE INDEX idx_mover_services_service_id ON mover_services(service_id);
+CREATE INDEX idx_move_scopes_moving_service_id ON move_scopes(moving_service_id);
 CREATE INDEX idx_subdivisions_country_id    ON subdivisions(country_id);
 CREATE INDEX idx_metro_areas_subdivision_id ON metro_areas(subdivision_id);
 CREATE INDEX idx_sub_areas_metro_area_id    ON sub_areas(metro_area_id);
@@ -320,6 +348,7 @@ CREATE INDEX idx_addresses_user_id  ON addresses(user_id);
 CREATE INDEX idx_rfqs_user_id    ON rfqs(user_id);
 CREATE INDEX idx_rfqs_service_id ON rfqs(service_id);
 CREATE INDEX idx_rfqs_status_id  ON rfqs(status_id);
+CREATE INDEX idx_rfq_photos_rfq_id ON rfq_photos(rfq_id);
 CREATE INDEX idx_bids_mover_id  ON bids(mover_id);
 CREATE INDEX idx_bids_rfq_id    ON bids(rfq_id);
 CREATE INDEX idx_bids_status_id ON bids(status_id);

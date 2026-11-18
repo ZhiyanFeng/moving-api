@@ -59,6 +59,12 @@ public class Rfq extends BaseEntity {
     @Column(name = "move_date", nullable = false)
     private LocalDate moveDate;
 
+    // Lets the customer signal they can shift the move date by a few days if
+    // it helps match with a mover, without changing the requested moveDate.
+    @Column(name = "is_flexible_date", nullable = false)
+    @Builder.Default
+    private boolean isFlexibleDate = false;
+
     private String notes;
 
     // Ad-hoc items needing special handling (e.g. piano, pool table), captured
@@ -68,6 +74,14 @@ public class Rfq extends BaseEntity {
     @Builder.Default
     private List<SpecialtyItem> specialtyItems = new ArrayList<>();
 
+    // Optional extra services selected from the fixed catalog in
+    // AdditionalServiceType (e.g. packing help), captured as a JSON array
+    // since there is no need for a join table on this small, fixed set.
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "additional_services", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private List<AdditionalServiceType> additionalServices = new ArrayList<>();
+
     // Driving distance fetched once from the Google Distance Matrix API at
     // create/update time; null if coordinates are missing or the API call fails.
     @Column(name = "estimated_distance_km", precision = 10, scale = 2)
@@ -75,5 +89,19 @@ public class Rfq extends BaseEntity {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    // Child photos, stitched in atomically at RFQ creation from presigned S3
+    // uploads (see RfqService.create) or added later via the photo endpoints.
+    // Owning side is RfqPhoto.rfq; cascade+orphanRemoval keep both in sync so
+    // deleting an RFQ (or removing it from this list) cleans up its photos.
+    @OneToMany(mappedBy = "rfq", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    @Builder.Default
+    private List<RfqPhoto> photos = new ArrayList<>();
+
+    public void addPhoto(RfqPhoto photo) {
+        photo.setRfq(this);
+        this.photos.add(photo);
+    }
 }
 

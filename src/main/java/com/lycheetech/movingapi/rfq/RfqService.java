@@ -4,6 +4,8 @@ import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
 import com.lycheetech.movingapi.common.geo.GeoDistanceUtil;
 import com.lycheetech.movingapi.lookup.movingservice.MovingServiceRepository;
 import com.lycheetech.movingapi.rfq.dto.RfqAddress;
+import com.lycheetech.movingapi.rfq.dto.RfqPhotoRequest;
+import com.lycheetech.movingapi.rfq.dto.RfqPhotoResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqResponse;
 import com.lycheetech.movingapi.user.UserRepository;
@@ -20,6 +22,7 @@ import java.util.UUID;
 public class RfqService {
 
     private final RfqRepository rfqRepository;
+    private final RfqPhotoRepository rfqPhotoRepository;
     private final RfqStatusRepository rfqStatusRepository;
     private final UserRepository userRepository;
     private final MovingServiceRepository movingServiceRepository;
@@ -60,12 +63,22 @@ public class RfqService {
                 .originAddress(request.getOriginAddress())
                 .destinationAddress(request.getDestinationAddress())
                 .moveDate(request.getMoveDate())
+                .isFlexibleDate(request.isFlexibleDate())
                 .notes(request.getNotes())
                 .estimatedDistanceKm(estimateDistanceKm(request.getOriginAddress(), request.getDestinationAddress()));
         if (request.getSpecialtyItems() != null) {
             rfqBuilder.specialtyItems(request.getSpecialtyItems());
         }
+        if (request.getAdditionalServices() != null) {
+            rfqBuilder.additionalServices(request.getAdditionalServices());
+        }
         Rfq rfq = rfqBuilder.build();
+
+        // Stitch-at-the-End: the wizard already uploaded each photo straight to
+        // S3 via presigned URLs (see MediaController); here we just attach the
+        // resulting keys to the brand-new RFQ, in the order the client sent
+        // them, so the RFQ and its photos commit as a single transaction.
+        stitchPhotos(rfq, request.getS3ObjectKeys());
 
         Rfq savedRfq = rfqRepository.save(rfq);
 
@@ -89,10 +102,14 @@ public class RfqService {
         rfq.setOriginAddress(request.getOriginAddress());
         rfq.setDestinationAddress(request.getDestinationAddress());
         rfq.setMoveDate(request.getMoveDate());
+        rfq.setFlexibleDate(request.isFlexibleDate());
         rfq.setNotes(request.getNotes());
         rfq.setEstimatedDistanceKm(estimateDistanceKm(request.getOriginAddress(), request.getDestinationAddress()));
         if (request.getSpecialtyItems() != null) {
             rfq.setSpecialtyItems(request.getSpecialtyItems());
+        }
+        if (request.getAdditionalServices() != null) {
+            rfq.setAdditionalServices(request.getAdditionalServices());
         }
         Rfq savedRfq = rfqRepository.save(rfq);
 
@@ -101,6 +118,31 @@ public class RfqService {
 
     public void delete(UUID id) {
         rfqRepository.delete(getOrThrow(id));
+    }
+
+    @Transactional
+    public RfqPhotoResponse addPhoto(UUID rfqId, RfqPhotoRequest request) {
+        Rfq rfq = getOrThrow(rfqId);
+        RfqPhoto photo = toPhotoEntity(rfq, request);
+        return toPhotoResponse(rfqPhotoRepository.save(photo));
+    }
+
+    @Transactional
+    public List<RfqPhotoResponse> addPhotos(UUID rfqId, List<RfqPhotoRequest> requests) {
+        Rfq rfq = getOrThrow(rfqId);
+        List<RfqPhoto> photos = requests.stream().map(request -> toPhotoEntity(rfq, request)).toList();
+        return rfqPhotoRepository.saveAll(photos).stream().map(this::toPhotoResponse).toList();
+    }
+
+    public List<RfqPhotoResponse> findPhotosByRfq(UUID rfqId) {
+        return rfqPhotoRepository.findByRfqIdOrderByDisplayOrderAsc(rfqId).stream()
+                .map(this::toPhotoResponse)
+                .toList();
+    }
+
+    @Transactional
+    public void deletePhoto(UUID rfqId, UUID photoId) {
+        rfqPhotoRepository.deleteByIdAndRfqId(photoId, rfqId);
     }
 
     private Rfq getOrThrow(UUID id) {
@@ -129,10 +171,44 @@ public class RfqService {
                 .originAddress(rfq.getOriginAddress())
                 .destinationAddress(rfq.getDestinationAddress())
                 .moveDate(rfq.getMoveDate())
+                .isFlexibleDate(rfq.isFlexibleDate())
                 .notes(rfq.getNotes())
                 .specialtyItems(rfq.getSpecialtyItems())
+                .additionalServices(rfq.getAdditionalServices())
                 .estimatedDistanceKm(rfq.getEstimatedDistanceKm())
+                .photos(findPhotosByRfq(rfq.getId()))
                 .createdAt(rfq.getCreatedAt())
+                .build();
+    }
+
+    private RfqPhoto toPhotoEntity(Rfq rfq, RfqPhotoRequest request) {
+        return RfqPhoto.builder()
+                .rfq(rfq)
+                .s3ObjectKey(request.getS3ObjectKey())
+                .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0)
+                .build();
+    }
+
+    // Builds one RfqPhoto per key, with displayOrder fixed to its index so the
+    // wizard's client-chosen ordering survives the round trip.
+    private void stitchPhotos(Rfq rfq, List<String> s3ObjectKeys) {
+        if (s3ObjectKeys == null || s3ObjectKeys.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < s3ObjectKeys.size(); i++) {
+            RfqPhoto photo = RfqPhoto.builder()
+                    .s3ObjectKey(s3ObjectKeys.get(i))
+                    .displayOrder((short) i)
+                    .build();
+            rfq.addPhoto(photo);
+        }
+    }
+
+    private RfqPhotoResponse toPhotoResponse(RfqPhoto photo) {
+        return RfqPhotoResponse.builder()
+                .id(photo.getId())
+                .s3ObjectKey(photo.getS3ObjectKey())
+                .displayOrder(photo.getDisplayOrder())
                 .build();
     }
 }

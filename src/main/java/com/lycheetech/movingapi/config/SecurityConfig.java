@@ -27,7 +27,7 @@ public class SecurityConfig {
             "/actuator/health",
             "/api/v1/moving-services/**",
             "/api/v1/inventory-items/**",
-            "/api/v1/property-types/**"
+             "/api/v1/move-scopes/**"
     };
 
     private final FirebaseAuth firebaseAuth;

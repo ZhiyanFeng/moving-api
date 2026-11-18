@@ -1,13 +1,15 @@
-package com.lycheetech.movingapi.lookup.propertytype.dto;
+package com.lycheetech.movingapi.lookup.movescope.dto;
 
 import lombok.Builder;
 import lombok.Data;
 
 @Data
 @Builder
-public class PropertyTypeResponse {
+public class MoveScopeResponse {
 
     private Long id;
+    private Long movingServiceId;
+    private String movingServiceCode;
     private String slug;
     private String displayName;
     private String category;
@@ -18,4 +20,3 @@ public class PropertyTypeResponse {
     private Integer displayOrder;
     private boolean isActive;
 }
-

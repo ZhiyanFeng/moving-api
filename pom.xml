@@ -29,11 +29,28 @@
 	<properties>
 		<java.version>17</java.version>
 	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<!-- Keeps spring-dotenv module versions aligned. -->
+			<dependency>
+				<groupId>me.paulschwarz</groupId>
+				<artifactId>spring-dotenv-bom</artifactId>
+				<version>5.1.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
+		<!-- Loads variables from a local .env file during development and
+		     exposes them as a Spring PropertySource (see .env.example).
+		     System/real environment variables always take precedence, and a
+		     missing .env file is silently ignored, so production deployments
+		     are unaffected. Boot-4-specific module, auto-configures itself. -->
 		<dependency>
 			<groupId>me.paulschwarz</groupId>
-			<artifactId>spring-dotenv</artifactId>
-			<version>4.0.0</version>
+			<artifactId>springboot4-dotenv</artifactId>
+			<optional>true</optional>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -108,6 +125,14 @@
 			<groupId>com.google.firebase</groupId>
 			<artifactId>firebase-admin</artifactId>
 			<version>9.10.0</version>
+		</dependency>
+
+		<!-- AWS SDK v2 S3: used to generate presigned PUT URLs for direct
+		     client-to-S3 uploads (see com.lycheetech.movingapi.media). -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>2.57.11</version>
 		</dependency>
 
 	</dependencies>

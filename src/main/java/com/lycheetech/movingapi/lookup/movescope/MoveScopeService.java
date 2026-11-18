@@ -1,7 +1,7 @@
-package com.lycheetech.movingapi.lookup.propertytype;
+package com.lycheetech.movingapi.lookup.movescope;
 
 import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
-import com.lycheetech.movingapi.lookup.propertytype.dto.PropertyTypeResponse;
+import com.lycheetech.movingapi.lookup.movescope.dto.MoveScopeResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,39 +9,47 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Read-only lookup service: property types are seeded via migration
+ * Read-only lookup service: move scopes are seeded via migration
  * (V2__populate_lookup_data.sql) rather than created/updated by end users.
  */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class PropertyTypeService {
+public class MoveScopeService {
 
-    private final PropertyTypeRepository repository;
+    private final MoveScopeRepository repository;
 
-    public List<PropertyTypeResponse> findAll() {
+    public List<MoveScopeResponse> findAll() {
         return repository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    public PropertyTypeResponse findById(Long id) {
+    public MoveScopeResponse findById(Long id) {
         return toResponse(getOrThrow(id));
     }
 
-    public PropertyTypeResponse findBySlug(String slug) {
+    public MoveScopeResponse findBySlug(String slug) {
         return toResponse(repository.findBySlug(slug)
-                .orElseThrow(() -> new ResourceNotFoundException("Property type not found: " + slug)));
+                .orElseThrow(() -> new ResourceNotFoundException("Move scope not found: " + slug)));
     }
 
-    private PropertyType getOrThrow(Long id) {
+    public List<MoveScopeResponse> findByMovingServiceId(Long movingServiceId) {
+        return repository.findAllByMovingServiceIdAndIsActiveTrueOrderByDisplayOrderAsc(movingServiceId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private MoveScope getOrThrow(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Property type not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Move scope not found: " + id));
     }
 
-    private PropertyTypeResponse toResponse(PropertyType entity) {
-        return PropertyTypeResponse.builder()
+    private MoveScopeResponse toResponse(MoveScope entity) {
+        return MoveScopeResponse.builder()
                 .id(entity.getId())
+                .movingServiceId(entity.getMovingService().getId())
+                .movingServiceCode(entity.getMovingService().getCode())
                 .slug(entity.getSlug())
                 .displayName(entity.getDisplayName())
                 .category(entity.getCategory())
@@ -54,4 +62,3 @@ public class PropertyTypeService {
                 .build();
     }
 }
-

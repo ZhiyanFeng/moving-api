@@ -2,6 +2,9 @@ package com.lycheetech.movingapi.rfq;
 
 import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
+import com.lycheetech.movingapi.rfq.dto.RfqPhotoBatchRequest;
+import com.lycheetech.movingapi.rfq.dto.RfqPhotoRequest;
+import com.lycheetech.movingapi.rfq.dto.RfqPhotoResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqResponse;
 import jakarta.validation.Valid;
@@ -57,6 +60,31 @@ public class RfqController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable UUID id) {
         rfqService.delete(id);
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
+
+    @GetMapping("/{id}/photos")
+    public ResponseEntity<ApiResponse<List<RfqPhotoResponse>>> getPhotos(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.success(rfqService.findPhotosByRfq(id)));
+    }
+
+    @PostMapping("/{id}/photos")
+    public ResponseEntity<ApiResponse<RfqPhotoResponse>> addPhoto(@PathVariable UUID id,
+                                                                   @Valid @RequestBody RfqPhotoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Photo added", rfqService.addPhoto(id, request)));
+    }
+
+    @PostMapping("/{id}/photos/batch")
+    public ResponseEntity<ApiResponse<List<RfqPhotoResponse>>> addPhotos(@PathVariable UUID id,
+                                                                          @Valid @RequestBody RfqPhotoBatchRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Photos added", rfqService.addPhotos(id, request.getPhotos())));
+    }
+
+    @DeleteMapping("/{id}/photos/{photoId}")
+    public ResponseEntity<ApiResponse<Void>> deletePhoto(@PathVariable UUID id, @PathVariable UUID photoId) {
+        rfqService.deletePhoto(id, photoId);
         return ResponseEntity.ok(ApiResponse.success(null));
     }
 }

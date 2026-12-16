@@ -1,5 +1,6 @@
 package com.lycheetech.movingapi.address.dto;
 
+import com.lycheetech.movingapi.address.ParkingType;
 import lombok.Builder;
 import lombok.Data;
 
@@ -28,7 +29,9 @@ public class AddressResponse {
     private String label;
     private String unitApartmentNumber;
     private Boolean hasElevator;
-    private String parkingRestrictions;
+    private Integer stairsFlights;
+    private ParkingType parkingType;
+    private String parkingNotes;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

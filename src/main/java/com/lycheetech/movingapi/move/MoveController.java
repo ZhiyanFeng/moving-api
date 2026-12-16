@@ -1,12 +1,15 @@
 package com.lycheetech.movingapi.move;
 
+import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.move.dto.MoveRequest;
 import com.lycheetech.movingapi.move.dto.MoveResponse;
+import com.lycheetech.movingapi.move.dto.MoveStatusUpdateRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,6 +52,14 @@ public class MoveController {
     public ResponseEntity<ApiResponse<MoveResponse>> update(@PathVariable UUID id,
                                                              @Valid @RequestBody MoveRequest request) {
         return ResponseEntity.ok(ApiResponse.success("Move updated", moveService.update(id, request)));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<MoveResponse>> updateStatus(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+                                                                   @PathVariable UUID id,
+                                                                   @Valid @RequestBody MoveStatusUpdateRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Move status updated",
+                moveService.updateStatus(id, principal.getUid(), request.getStatus())));
     }
 
     @DeleteMapping("/{id}")

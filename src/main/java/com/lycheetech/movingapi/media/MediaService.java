@@ -7,8 +7,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -27,6 +29,7 @@ import java.util.UUID;
 public class MediaService {
 
     private static final Duration PRESIGN_TTL = Duration.ofMinutes(10);
+    private static final Duration DOWNLOAD_PRESIGN_TTL = Duration.ofMinutes(60);
     private static final String UPLOAD_PREFIX = "rfq-uploads/";
 
     private final S3Presigner s3Presigner;
@@ -61,6 +64,33 @@ public class MediaService {
         } catch (SdkException ex) {
             log.error("Failed to generate presigned S3 URL for key {}: {}", s3ObjectKey, ex.getMessage(), ex);
             throw new MediaUploadException("Could not generate an upload URL, please try again", ex);
+        }
+    }
+
+    /**
+     * Mints a short-lived presigned GET URL so clients can display a private
+     * S3 object. Returns null (rather than failing the whole response) if the
+     * key is blank or signing fails.
+     */
+    public String generatePresignedGetUrl(String s3ObjectKey) {
+        if (s3ObjectKey == null || s3ObjectKey.isBlank()) {
+            return null;
+        }
+        try {
+            GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(s3ObjectKey)
+                    .build();
+
+            GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                    .signatureDuration(DOWNLOAD_PRESIGN_TTL)
+                    .getObjectRequest(getObjectRequest)
+                    .build();
+
+            return s3Presigner.presignGetObject(presignRequest).url().toString();
+        } catch (SdkException ex) {
+            log.warn("Failed to generate presigned GET URL for key {}: {}", s3ObjectKey, ex.getMessage());
+            return null;
         }
     }
 

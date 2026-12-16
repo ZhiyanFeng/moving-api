@@ -26,9 +26,10 @@ public class MoveRequest {
     @NotNull
     private Long statusId;
 
-    // Operational Links (Points to the addresses table)
-    private UUID pickupAddressId;
-    private UUID dropoffAddressId;
+    // Pickup/dropoff addresses are no longer supplied by the client: they
+    // are auto-derived from the RFQ's originAddress/destinationAddress
+    // snapshot and persisted into the addresses table when the move is
+    // created (see MoveService.create / AddressService.saveFromRfq).
 
     // Historical Snapshots (Locked in at time of billing)
     @NotNull

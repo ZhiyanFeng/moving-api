@@ -1,0 +1,34 @@
+# 'local' profile: points Spring Cloud AWS SQS and the S3 presigner at a
+# LocalStack container (http://localhost:4566) instead of real AWS, so local
+# development and tests never touch live infrastructure. Activate with
+# SPRING_PROFILES_ACTIVE=local (or --spring.profiles.active=local).
+spring:
+  cloud:
+    aws:
+      sqs:
+        endpoint: http://localhost:4566
+        # Auto-creates the queue in LocalStack on first use instead of
+        # requiring it to be pre-created manually every time the container
+        # is reset. Leave unset (or "not_create") in the production profile.
+        queue-not-found-strategy: create
+      region:
+        static: us-east-1
+      credentials:
+        access-key: test
+        secret-key: test
+
+# S3Config reads these two directly (see common/config/S3Config.java), not
+# spring.cloud.aws.credentials, since the presigner is a hand-built AWS SDK
+# client rather than one Spring Cloud AWS auto-configures.
+AWS_ACCESS_KEY_ID: test
+AWS_SECRET_ACCESS_KEY: test
+
+aws:
+  region: us-east-1
+  s3:
+    # Must be the dev machine's LAN IP (same one API_BASE_URL in the mobile
+    # app uses), NOT "localhost" — this hostname gets embedded directly in
+    # every presigned PUT URL returned to the client, and "localhost" on a
+    # phone/emulator resolves to itself, not this machine.
+    endpoint: http://10.0.0.236:4566
+    bucket-name: roq-images

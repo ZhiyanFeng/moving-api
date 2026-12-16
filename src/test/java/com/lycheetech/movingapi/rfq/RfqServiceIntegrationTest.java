@@ -32,6 +32,9 @@ class RfqServiceIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.lycheetech.movingapi.lookup.movingservice.MovingServiceRepository movingServiceRepository;
+
     @Test
     void createAndRetrieve_persistsFlexibleDateAndAdditionalServices() {
         User user = userRepository.save(testUser());
@@ -90,15 +93,18 @@ class RfqServiceIntegrationTest {
 
     private RfqRequest baseRequest() {
         RfqRequest request = new RfqRequest();
+        request.setServiceId(movingServiceRepository.findByCode("RESIDENTIAL_MOVING").orElseThrow().getId());
         request.setOriginAddress(address("123 Origin St"));
         request.setDestinationAddress(address("456 Destination Ave"));
         request.setMoveDate(LocalDate.now().plusDays(7));
+        request.setRoomsToMove(1);
         return request;
     }
 
     private RfqAddress address(String formattedAddress) {
         return RfqAddress.builder()
                 .formattedAddress(formattedAddress)
+                .propertyType("house")
                 .build();
     }
 

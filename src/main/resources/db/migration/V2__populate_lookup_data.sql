@@ -26,19 +26,25 @@ INSERT INTO booking_statuses (name) VALUES
     ('CANCELLED');
 
 INSERT INTO countries (code, name) VALUES
-    ('CA', 'Canada'),
-    ('US', 'United States');
+    ('CA', 'Canada');
 
 INSERT INTO subdivisions (country_id, code, name) VALUES
     ((SELECT id FROM countries WHERE code = 'CA'), 'ON', 'Ontario'),
-    ((SELECT id FROM countries WHERE code = 'US'), 'NY', 'New York'),
-    ((SELECT id FROM countries WHERE code = 'US'), 'WA', 'Washington');
+    ((SELECT id FROM countries WHERE code = 'CA'), 'QC', 'Quebec');
 
 INSERT INTO metro_areas (subdivision_id, name, description) VALUES
-    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'GREATER_TORONTO_AREA', 'Greater Toronto Area'),
-    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'OTTAWA_AREA',          'Ottawa metropolitan area'),
-    ((SELECT id FROM subdivisions WHERE code = 'NY'), 'NEW_YORK_CITY_METRO',  'New York City metropolitan area'),
-    ((SELECT id FROM subdivisions WHERE code = 'WA'), 'GREATER_SEATTLE_AREA', 'Greater Seattle area');
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'GREATER_TORONTO_AREA',     'Greater Toronto Area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'OTTAWA_AREA',              'Ottawa metropolitan area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'HAMILTON_AREA',            'Hamilton metropolitan area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'KITCHENER_WATERLOO_AREA',  'Kitchener-Waterloo-Cambridge area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'LONDON_AREA',              'London metropolitan area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'WINDSOR_AREA',             'Windsor metropolitan area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'NIAGARA_AREA',             'Niagara region'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'BARRIE_AREA',              'Barrie / Simcoe county area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'KINGSTON_AREA',            'Kingston area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'SUDBURY_AREA',             'Greater Sudbury area'),
+    ((SELECT id FROM subdivisions WHERE code = 'ON'), 'THUNDER_BAY_AREA',         'Thunder Bay area'),
+    ((SELECT id FROM subdivisions WHERE code = 'QC'), 'MONTREAL_AREA',           'Greater Montreal Area');
 
 INSERT INTO sub_areas (metro_area_id, name, description) VALUES
     -- Greater Toronto Area
@@ -56,59 +62,155 @@ INSERT INTO sub_areas (metro_area_id, name, description) VALUES
     ((SELECT id FROM metro_areas WHERE name = 'OTTAWA_AREA'), 'KANATA',         'Kanata suburb'),
     ((SELECT id FROM metro_areas WHERE name = 'OTTAWA_AREA'), 'ORLEANS',        'Orleans suburb'),
 
-    -- New York City Metro
-    ((SELECT id FROM metro_areas WHERE name = 'NEW_YORK_CITY_METRO'), 'MANHATTAN',     'Manhattan borough'),
-    ((SELECT id FROM metro_areas WHERE name = 'NEW_YORK_CITY_METRO'), 'BROOKLYN',      'Brooklyn borough'),
-    ((SELECT id FROM metro_areas WHERE name = 'NEW_YORK_CITY_METRO'), 'QUEENS',        'Queens borough'),
-    ((SELECT id FROM metro_areas WHERE name = 'NEW_YORK_CITY_METRO'), 'THE_BRONX',     'The Bronx borough'),
-    ((SELECT id FROM metro_areas WHERE name = 'NEW_YORK_CITY_METRO'), 'STATEN_ISLAND', 'Staten Island borough'),
+    -- Hamilton Area
+    ((SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA'), 'DOWNTOWN_HAMILTON', 'Downtown Hamilton core'),
+    ((SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA'), 'STONEY_CREEK',      'Stoney Creek suburb'),
+    ((SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA'), 'ANCASTER',          'Ancaster suburb'),
 
-    -- Greater Seattle Area
-    ((SELECT id FROM metro_areas WHERE name = 'GREATER_SEATTLE_AREA'), 'DOWNTOWN_SEATTLE', 'Downtown Seattle core'),
-    ((SELECT id FROM metro_areas WHERE name = 'GREATER_SEATTLE_AREA'), 'BELLEVUE',         'Bellevue suburb'),
-    ((SELECT id FROM metro_areas WHERE name = 'GREATER_SEATTLE_AREA'), 'TACOMA',           'Tacoma suburb');
+    -- Kitchener-Waterloo Area
+    ((SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA'), 'KITCHENER', 'Kitchener'),
+    ((SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA'), 'WATERLOO',  'Waterloo'),
+    ((SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA'), 'CAMBRIDGE', 'Cambridge'),
+
+    -- London Area
+    ((SELECT id FROM metro_areas WHERE name = 'LONDON_AREA'), 'DOWNTOWN_LONDON', 'Downtown London core'),
+    ((SELECT id FROM metro_areas WHERE name = 'LONDON_AREA'), 'NORTH_LONDON',    'North London'),
+    ((SELECT id FROM metro_areas WHERE name = 'LONDON_AREA'), 'SOUTH_LONDON',    'South London'),
+
+    -- Windsor Area
+    ((SELECT id FROM metro_areas WHERE name = 'WINDSOR_AREA'), 'DOWNTOWN_WINDSOR', 'Downtown Windsor core'),
+    ((SELECT id FROM metro_areas WHERE name = 'WINDSOR_AREA'), 'TECUMSEH',         'Tecumseh suburb'),
+
+    -- Niagara Area
+    ((SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA'), 'ST_CATHARINES',  'St. Catharines'),
+    ((SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA'), 'NIAGARA_FALLS',  'Niagara Falls'),
+    ((SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA'), 'WELLAND',        'Welland'),
+
+    -- Barrie Area
+    ((SELECT id FROM metro_areas WHERE name = 'BARRIE_AREA'), 'DOWNTOWN_BARRIE', 'Downtown Barrie core'),
+    ((SELECT id FROM metro_areas WHERE name = 'BARRIE_AREA'), 'INNISFIL',        'Innisfil suburb'),
+
+    -- Kingston Area
+    ((SELECT id FROM metro_areas WHERE name = 'KINGSTON_AREA'), 'DOWNTOWN_KINGSTON', 'Downtown Kingston core'),
+
+    -- Sudbury Area
+    ((SELECT id FROM metro_areas WHERE name = 'SUDBURY_AREA'), 'DOWNTOWN_SUDBURY', 'Downtown Sudbury core'),
+
+    -- Thunder Bay Area
+    ((SELECT id FROM metro_areas WHERE name = 'THUNDER_BAY_AREA'), 'DOWNTOWN_THUNDER_BAY', 'Downtown Thunder Bay core'),
+
+    -- Montreal Area
+    ((SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA'), 'DOWNTOWN_MONTREAL',  'Downtown Montreal core'),
+    ((SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA'), 'PLATEAU_MONT_ROYAL', 'Plateau-Mont-Royal'),
+    ((SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA'), 'LAVAL',              'Laval'),
+    ((SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA'), 'LONGUEUIL',          'Longueuil');
 
 
 INSERT INTO moving_services (code, name, description, is_active) VALUES
     ('RESIDENTIAL_MOVING', 'Residential Moving',       'Full-service residential moving', TRUE),
     ('SMALL_MOVING',       'Small Moving',             'Small items and furniture moving', TRUE),
     ('TRASH_GARBAGE',      'Trash & Garbage Removal',  'Trash and garbage removal', TRUE),
-    ('PICKUP_DROPOFF',     'Pickup & Drop-off',        'Quick pick-up and drop-off service', TRUE),
     ('COMMERCIAL_MOVING',  'Commercial Moving',        'Office and commercial relocation services', TRUE),
     ('STORAGE_SOLUTIONS',  'Storage Solutions',        'Short-term and long-term storage options', TRUE);
 
 -- =============================================================
--- Move Scopes: used to estimate truck size, scoped to a moving service
+-- Property Types: dwelling classification shared across all moving
+-- services, used for access questions (ask_elevator) and backend
+-- cubic-feet estimation (base_cubic_feet) - see RfqService.
 -- =============================================================
-INSERT INTO move_scopes (moving_service_id, slug, display_name, category, section_name, room_count, is_basement, estimated_cubic_feet, display_order) VALUES
-    -- =================================================================
-    -- RESIDENTIAL_MOVING - CATEGORY 1: House (Contains "Full House" and "Basement Suite")
-    -- =================================================================
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-house',     '2 Bed',  'House', 'Full House',     2, false, 1100, 10),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-house',     '3 Bed',  'House', 'Full House',     3, false, 1500, 20),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '4-bed-house',     '4 Bed',  'House', 'Full House',     4, false, 2000, 30),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '5-bed-house',     '5+ Bed','House',  'Full House',     5, false, 2600, 40),
+INSERT INTO property_types (slug, display_name, base_cubic_feet, ask_elevator, display_order) VALUES
+    ('house',     'House',        500, FALSE, 10),
+    ('townhouse', 'Townhouse',    450, FALSE, 20),
+    ('apartment', 'Apartment',    400, TRUE,  30),
+    ('basement',  'Basement',     350, FALSE, 40),
+    ('storage',   'Storage Unit', 300, FALSE, 50);
 
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-basement',  '2 Bed',     'House', 'Basement Suite', 2, true,  800,  60),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-basement',  '3 Bed',     'House', 'Basement Suite', 3, true,  1100, 70),
+-- =============================================================
+-- Bids: truck catalog + default charge/unit rules
+-- =============================================================
+INSERT INTO truck_types (code, display_name, capacity_cuft, recommended_for, sort_order) VALUES
+    ('CARGO_VAN', 'Cargo / Sprinter Van', 400,  'Studio / Few Items',    1),
+    ('BOX_16FT',  '16 ft Box Truck',      800,  '1–2 Bedroom Condo/Apt', 2),
+    ('BOX_20FT',  '20 ft Box Truck',      1100, '2–3 Bedroom Home',      3),
+    ('BOX_26FT',  '26 ft Box Truck',      1700, '3–4+ Bedroom House',    4);
 
-    -- =================================================================
-    -- RESIDENTIAL_MOVING - CATEGORY 2: Townhouse (Dedicated Top Tab)
-    -- =================================================================
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-townhouse', '2 Bed', 'Townhouse', 'Townhouse',  2, false, 950,  10),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-townhouse', '3 Bed', 'Townhouse', 'Townhouse',  3, false, 1250, 20),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '4-bed-townhouse', '4 Bed', 'Townhouse', 'Townhouse',  4, false, 1600, 30),
+INSERT INTO category_unit_rules (category, unit_type, is_default, allow_conditional, sort_order) VALUES
+    ('STAIRS',            'PER_FLIGHT', TRUE,  TRUE, 1),
+    ('HEAVY_ITEM',        'PER_ITEM',   TRUE,  TRUE, 2),
+    ('PACKING_SUPPLIES',  'PER_ITEM',   TRUE,  TRUE, 3);
 
-    -- =================================================================
-    -- RESIDENTIAL_MOVING - CATEGORY 3: Apartment / Condo
-    -- =================================================================
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), 'studio-apt',      'Studio', 'Apartment', 'Apartment',  0, false, 400,  10),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '2-bed-apt',       '2 Bed',  'Apartment', 'Apartment',  2, false, 900,  30),
-    ((SELECT id FROM moving_services WHERE code = 'RESIDENTIAL_MOVING'), '3-bed-apt',       '3 Bed',  'Apartment', 'Apartment',  3, false, 1200, 40),
+-- =============================================================
+-- Metro-area resolution: city name -> metro area aliases
+-- =============================================================
+INSERT INTO metro_area_city_aliases (city_name, metro_area_id) VALUES
+    -- Greater Toronto Area
+    ('toronto',      (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('north york',   (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('scarborough',  (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('etobicoke',    (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('mississauga',  (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('brampton',     (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('markham',      (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
+    ('vaughan',      (SELECT id FROM metro_areas WHERE name = 'GREATER_TORONTO_AREA')),
 
-    -- =================================================================
-    -- SMALL_MOVING - Single Room / Dorm and Furniture / Specific Items
-    -- =================================================================
-    ((SELECT id FROM moving_services WHERE code = 'SMALL_MOVING'), 'single-room-dorm',        'Single Room / Dorm',         'Small Move', 'Small Move', 1, false, 300, 10),
-    ((SELECT id FROM moving_services WHERE code = 'SMALL_MOVING'), 'furniture-specific-items', 'Furniture / Specific Items', 'Small Move', 'Small Move', 0, false, 150, 20);
+    -- Ottawa Area
+    ('ottawa',  (SELECT id FROM metro_areas WHERE name = 'OTTAWA_AREA')),
+    ('kanata',  (SELECT id FROM metro_areas WHERE name = 'OTTAWA_AREA')),
+    ('orleans', (SELECT id FROM metro_areas WHERE name = 'OTTAWA_AREA')),
 
+    -- Hamilton Area
+    ('hamilton',     (SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA')),
+    ('stoney creek', (SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA')),
+    ('ancaster',     (SELECT id FROM metro_areas WHERE name = 'HAMILTON_AREA')),
+
+    -- Kitchener-Waterloo Area
+    ('kitchener', (SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA')),
+    ('waterloo',  (SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA')),
+    ('cambridge', (SELECT id FROM metro_areas WHERE name = 'KITCHENER_WATERLOO_AREA')),
+
+    -- London Area
+    ('london', (SELECT id FROM metro_areas WHERE name = 'LONDON_AREA')),
+
+    -- Windsor Area
+    ('windsor',  (SELECT id FROM metro_areas WHERE name = 'WINDSOR_AREA')),
+    ('tecumseh', (SELECT id FROM metro_areas WHERE name = 'WINDSOR_AREA')),
+
+    -- Niagara Area
+    ('st. catharines', (SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA')),
+    ('st catharines',  (SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA')),
+    ('niagara falls',  (SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA')),
+    ('welland',        (SELECT id FROM metro_areas WHERE name = 'NIAGARA_AREA')),
+
+    -- Barrie Area
+    ('barrie',   (SELECT id FROM metro_areas WHERE name = 'BARRIE_AREA')),
+    ('innisfil', (SELECT id FROM metro_areas WHERE name = 'BARRIE_AREA')),
+
+    -- Kingston Area
+    ('kingston', (SELECT id FROM metro_areas WHERE name = 'KINGSTON_AREA')),
+
+    -- Sudbury Area
+    ('sudbury',         (SELECT id FROM metro_areas WHERE name = 'SUDBURY_AREA')),
+    ('greater sudbury', (SELECT id FROM metro_areas WHERE name = 'SUDBURY_AREA')),
+
+    -- Thunder Bay Area
+    ('thunder bay', (SELECT id FROM metro_areas WHERE name = 'THUNDER_BAY_AREA')),
+
+    -- Montreal Area
+    ('montreal',  (SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA')),
+    ('montréal',  (SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA')),
+    ('laval',     (SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA')),
+    ('longueuil', (SELECT id FROM metro_areas WHERE name = 'MONTREAL_AREA'));
+
+
+-- =============================================================
+-- Seed: Review attribute tags (review_tags table defined in V1)
+-- =============================================================
+INSERT INTO review_tags (code, label, sentiment) VALUES
+    ('ON_TIME',             'On Time',             'POSITIVE'),
+    ('CAREFUL_WITH_ITEMS',  'Careful with Items',  'POSITIVE'),
+    ('FRIENDLY',            'Friendly & Polite',   'POSITIVE'),
+    ('GOOD_VALUE',          'Good Value',          'POSITIVE'),
+    ('FAST_EFFICIENT',      'Fast & Efficient',    'POSITIVE'),
+    ('LATE',                'Arrived Late',        'NEGATIVE'),
+    ('DAMAGED_ITEM',        'Damaged Item',        'NEGATIVE'),
+    ('POOR_COMMUNICATION',  'Poor Communication',  'NEGATIVE');

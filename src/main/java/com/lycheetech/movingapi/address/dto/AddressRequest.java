@@ -1,5 +1,6 @@
 package com.lycheetech.movingapi.address.dto;
 
+import com.lycheetech.movingapi.address.ParkingType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -36,6 +37,8 @@ public class AddressRequest {
     private String label;
     private String unitApartmentNumber;
     private Boolean hasElevator = false;
-    private String parkingRestrictions;
+    private Integer stairsFlights;
+    private ParkingType parkingType;
+    private String parkingNotes;
 }
 

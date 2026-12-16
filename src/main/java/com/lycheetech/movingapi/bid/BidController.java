@@ -1,5 +1,6 @@
 package com.lycheetech.movingapi.bid;
 
+import com.lycheetech.movingapi.bid.dto.BidLookupsResponse;
 import com.lycheetech.movingapi.bid.dto.BidRequest;
 import com.lycheetech.movingapi.bid.dto.BidResponse;
 import com.lycheetech.movingapi.common.response.ApiResponse;
@@ -22,6 +23,13 @@ public class BidController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<BidResponse>>> getAll() {
         return ResponseEntity.ok(ApiResponse.success(bidService.findAll()));
+    }
+
+    // Reference data (truck types, charge categories/units, valid
+    // category/unit combos) for the frontend's "place a bid" form.
+    @GetMapping("/lookups")
+    public ResponseEntity<ApiResponse<BidLookupsResponse>> getLookups() {
+        return ResponseEntity.ok(ApiResponse.success(bidService.getLookups()));
     }
 
     @GetMapping("/rfq/{rfqId}")

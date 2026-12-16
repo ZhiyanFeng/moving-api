@@ -1,0 +1,73 @@
+spring:
+  profiles:
+    default: local
+  application:
+    name: moving-api
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/moving_database}"
+    username: "${DB_USERNAME:postgres}"
+    password: "${DB_PASSWORD:}"
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    # 1. Show the SQL in the console
+    show-sql: true
+    properties:
+      hibernate:
+        # 2. Make the SQL pretty and readable
+        format_sql: true
+    hibernate:
+      # 4. Automatically update the database schema based on the entities
+      ddl-auto: validate
+  flyway:
+    # Flyway: the "public" schema already had tables from a previous run but no
+    # flyway_schema_history table. baseline-on-migrate tells Flyway to treat the
+    # existing schema as already being at baselineVersion (default 1) and only
+    # apply migrations newer than that, instead of failing.
+    baseline-on-migrate: true
+
+logging:
+  pattern:
+    console: "${CONSOLE_LOG_PATTERN:%green(%d{HH:mm:ss.SSS}) %blue(%-5level) %red([%thread]) %yellow(%logger{15}) - %cyan(%msg%n)}"
+  level:
+    # 3. Show the actual values (parameters) passed to the query
+    org.hibernate.orm.jdbc.bind: trace
+    org.springframework.security: DEBUG
+    org.springframework.security.web.FilterChainProxy: DEBUG
+    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
+
+# Firebase Admin SDK credentials (path to service-account JSON). If left blank,
+# falls back to src/main/resources/google-service-account.json, then to
+# Application Default Credentials (e.g. GOOGLE_APPLICATION_CREDENTIALS env var).
+firebase:
+  credentials:
+    path: "${FIREBASE_CREDENTIALS_PATH:classpath:google-service-account.json}"
+
+# Google Distance Matrix API key, used to estimate driving distance between
+# an RFQ's origin and destination addresses so movers can see trip length
+# upfront when bidding. Leave blank to disable distance calculation (RFQs
+# will simply be created with estimatedDistanceKm = null).
+google:
+  maps:
+    api-key: "${GOOGLE_MAPS_API_KEY:}"
+
+# AWS S3: used to generate presigned PUT URLs for direct client uploads of
+# RFQ photos (see com.lycheetech.movingapi.media). Credentials come from the
+# default AWS credential provider chain (env vars, instance/task role, etc.),
+# never from this file.
+aws:
+  region: "${AWS_REGION:ca-central-1}"
+  s3:
+    bucket-name: "${AWS_S3_BUCKET_NAME:lychee-small-moving}"
+
+# Notification module (com.lycheetech.movingapi.notification): SQS queue used
+# to publish/consume RFQ notification events ahead of push delivery via FCM.
+# Production SQS connectivity (region/credentials) comes from the standard
+# Spring Cloud AWS / AWS SDK default provider chains; see application-local.yml
+# for LocalStack overrides used during local development.
+app:
+  sqs:
+    notification-queue: "${SQS_NOTIFICATION_QUEUE:moving-notification-events}"
+    # Recipient-targeted pushes (e.g. bid received/accepted/rejected) published
+    # by NotificationPublisher; kept separate from notification-queue because
+    # its payload shape (NotificationEvent) differs from RfqNotificationEvent.
+    direct-notification-queue: "${SQS_DIRECT_NOTIFICATION_QUEUE:moving-direct-notification-events}"

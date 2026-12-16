@@ -10,5 +10,11 @@ import java.util.UUID;
 public interface AddressRepository extends JpaRepository<Address, UUID> {
 
     List<Address> findByUserId(UUID userId);
+
+    // Used to reuse an existing address-book entry when auto-saving an
+    // RFQ's origin/destination snapshot at move-booking time (see
+    // AddressService.saveFromRfq), instead of creating a duplicate row for
+    // every move at the same place.
+    List<Address> findByUserIdAndGooglePlaceId(UUID userId, String googlePlaceId);
 }
 

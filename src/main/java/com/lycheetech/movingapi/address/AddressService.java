@@ -3,6 +3,7 @@ package com.lycheetech.movingapi.address;
 import com.lycheetech.movingapi.address.dto.AddressRequest;
 import com.lycheetech.movingapi.address.dto.AddressResponse;
 import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
+import com.lycheetech.movingapi.rfq.dto.RfqAddress;
 import com.lycheetech.movingapi.user.User;
 import com.lycheetech.movingapi.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -47,7 +50,9 @@ public class AddressService {
                 .label(request.getLabel())
                 .unitApartmentNumber(request.getUnitApartmentNumber())
                 .hasElevator(request.getHasElevator() != null && request.getHasElevator())
-                .parkingRestrictions(request.getParkingRestrictions())
+                .stairsFlights(request.getStairsFlights())
+                .parkingType(request.getParkingType())
+                .parkingNotes(request.getParkingNotes())
                 .build();
         return toResponse(addressRepository.save(address));
     }
@@ -67,13 +72,54 @@ public class AddressService {
         address.setLabel(request.getLabel());
         address.setUnitApartmentNumber(request.getUnitApartmentNumber());
         address.setHasElevator(request.getHasElevator() != null && request.getHasElevator());
-        address.setParkingRestrictions(request.getParkingRestrictions());
+        address.setStairsFlights(request.getStairsFlights());
+        address.setParkingType(request.getParkingType());
+        address.setParkingNotes(request.getParkingNotes());
         return toResponse(addressRepository.save(address));
     }
 
     @Transactional
     public void delete(UUID id) {
         addressRepository.delete(getOrThrow(id));
+    }
+
+    // Auto-saves (or reuses) an address-book entry from an RFQ's
+    // origin/destination snapshot when a bid is accepted and a Move is
+    // booked (see MoveService.create), so the customer never has to
+    // manually re-enter an address they already typed in the RFQ wizard.
+    // Reuses an existing row for the same user+place instead of creating a
+    // duplicate every time the same address is booked, refreshing its
+    // access details (elevator/stairs/parking) from the latest snapshot.
+    @Transactional
+    public Address saveFromRfq(RfqAddress rfqAddress, User user) {
+        Address address = findReusableAddress(rfqAddress, user)
+                .orElseGet(() -> Address.builder().user(user).build());
+
+        address.setGooglePlaceId(rfqAddress.getPlaceId());
+        address.setFormattedAddress(rfqAddress.getFormattedAddress());
+        address.setLatitude(rfqAddress.getLatitude());
+        address.setLongitude(rfqAddress.getLongitude());
+        address.setPostalCode(rfqAddress.getPostalCode());
+        address.setCity(rfqAddress.getCity());
+        address.setStateProvince(rfqAddress.getStateProvince());
+        address.setCountry(rfqAddress.getCountry());
+        address.setUnitApartmentNumber(rfqAddress.getUnitApartmentNumber());
+        address.setHasElevator(rfqAddress.getHasElevator() != null && rfqAddress.getHasElevator());
+        address.setStairsFlights(rfqAddress.getStairsFlights());
+        address.setParkingType(rfqAddress.getParkingType());
+        address.setParkingNotes(rfqAddress.getParkingNotes());
+        return addressRepository.save(address);
+    }
+
+    // No placeId (free-form address, no Google widget resolution) means
+    // there is nothing reliable to dedupe on, so always create a new row.
+    private Optional<Address> findReusableAddress(RfqAddress rfqAddress, User user) {
+        if (user == null || rfqAddress.getPlaceId() == null) {
+            return Optional.empty();
+        }
+        return addressRepository.findByUserIdAndGooglePlaceId(user.getId(), rfqAddress.getPlaceId()).stream()
+                .filter(a -> Objects.equals(a.getUnitApartmentNumber(), rfqAddress.getUnitApartmentNumber()))
+                .findFirst();
     }
 
     private User resolveUser(UUID userId) {
@@ -104,7 +150,9 @@ public class AddressService {
                 .label(a.getLabel())
                 .unitApartmentNumber(a.getUnitApartmentNumber())
                 .hasElevator(a.getHasElevator())
-                .parkingRestrictions(a.getParkingRestrictions())
+                .stairsFlights(a.getStairsFlights())
+                .parkingType(a.getParkingType())
+                .parkingNotes(a.getParkingNotes())
                 .createdAt(a.getCreatedAt())
                 .updatedAt(a.getUpdatedAt())
                 .build();

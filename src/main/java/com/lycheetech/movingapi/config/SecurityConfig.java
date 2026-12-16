@@ -21,13 +21,17 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/auth/**",
+            "/api/v1/movers/register",
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/v3/api-docs/**",
             "/actuator/health",
             "/api/v1/moving-services/**",
+            "/api/v1/review-tags/**",
             "/api/v1/inventory-items/**",
-             "/api/v1/move-scopes/**"
+             "/api/v1/move-scopes/**",
+            "/api/v1/sub-areas/**",
+            "/api/v1/geography/**"
     };
 
     private final FirebaseAuth firebaseAuth;

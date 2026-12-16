@@ -1,8 +1,9 @@
 package com.lycheetech.movingapi.move;
 
 import com.lycheetech.movingapi.address.Address;
-import com.lycheetech.movingapi.address.AddressRepository;
+import com.lycheetech.movingapi.address.AddressService;
 import com.lycheetech.movingapi.bid.BidRepository;
+import com.lycheetech.movingapi.common.exception.BadRequestException;
 import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
 import com.lycheetech.movingapi.move.dto.MoveRequest;
 import com.lycheetech.movingapi.move.dto.MoveResponse;
@@ -10,6 +11,7 @@ import com.lycheetech.movingapi.mover.MoverRepository;
 import com.lycheetech.movingapi.rfq.RfqRepository;
 import com.lycheetech.movingapi.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +28,7 @@ public class MoveService {
     private final MoverRepository moverRepository;
     private final UserRepository userRepository;
     private final BidRepository bidRepository;
-    private final AddressRepository addressRepository;
+    private final AddressService addressService;
 
     public List<MoveResponse> findAll() {
         return moveRepository.findAll().stream().map(this::toResponse).toList();
@@ -56,8 +58,11 @@ public class MoveService {
                 .orElseThrow(() -> new ResourceNotFoundException("Bid not found: " + request.getBidId()));
         var status = moveStatusRepository.findById(request.getStatusId())
                 .orElseThrow(() -> new ResourceNotFoundException("Move status not found: " + request.getStatusId()));
-        var pickupAddress = resolveAddress(request.getPickupAddressId());
-        var dropoffAddress = resolveAddress(request.getDropoffAddressId());
+        // Addresses are auto-derived from the RFQ's accepted snapshot, not
+        // supplied by the client, and saved (or reused) into the
+        // addresses table so this move keeps a durable, FK-linked record.
+        Address pickupAddress = addressService.saveFromRfq(rfq.getOriginAddress(), rfq.getUser());
+        Address dropoffAddress = addressService.saveFromRfq(rfq.getDestinationAddress(), rfq.getUser());
 
         Move move = Move.builder()
                 .rfq(rfq)
@@ -83,8 +88,6 @@ public class MoveService {
         var status = moveStatusRepository.findById(request.getStatusId())
                 .orElseThrow(() -> new ResourceNotFoundException("Move status not found: " + request.getStatusId()));
         move.setStatus(status);
-        move.setPickupAddress(resolveAddress(request.getPickupAddressId()));
-        move.setDropoffAddress(resolveAddress(request.getDropoffAddressId()));
         move.setFinalPickupAddressText(request.getFinalPickupAddressText());
         move.setFinalDropoffAddressText(request.getFinalDropoffAddressText());
         move.setBilledDistanceMeters(request.getBilledDistanceMeters());
@@ -94,18 +97,21 @@ public class MoveService {
         return toResponse(moveRepository.save(move));
     }
 
+    @Transactional
+    public MoveResponse updateStatus(UUID id, String firebaseUid, String statusName) {
+        Move move = getOrThrow(id);
+        if (!firebaseUid.equals(move.getMover().getFirebaseUid())) {
+            throw new AccessDeniedException("Only the assigned mover can update this move's status");
+        }
+        var status = moveStatusRepository.findByName(statusName.trim().toUpperCase())
+                .orElseThrow(() -> new BadRequestException("Unknown move status: " + statusName));
+        move.setStatus(status);
+        return toResponse(moveRepository.save(move));
+    }
+
     public void delete(UUID id) {
         moveRepository.delete(getOrThrow(id));
     }
-
-    private Address resolveAddress(UUID addressId) {
-        if (addressId == null) {
-            return null;
-        }
-        return addressRepository.findById(addressId)
-                .orElseThrow(() -> new ResourceNotFoundException("Address not found: " + addressId));
-    }
-
 
     private Move getOrThrow(UUID id) {
         return moveRepository.findById(id)

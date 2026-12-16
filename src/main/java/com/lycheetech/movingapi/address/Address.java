@@ -32,17 +32,17 @@ public class Address {
     private User user;
 
     // Google Maps Identifiers
-    @Column(name = "google_place_id", nullable = false)
+    @Column(name = "google_place_id")
     private String googlePlaceId;
 
     @Column(name = "formatted_address", nullable = false)
     private String formattedAddress;
 
     // Coordinates for instant mapping
-    @Column(nullable = false, precision = 10, scale = 8)
+    @Column(precision = 10, scale = 8)
     private BigDecimal latitude;
 
-    @Column(nullable = false, precision = 11, scale = 8)
+    @Column(precision = 11, scale = 8)
     private BigDecimal longitude;
 
     // Parsing for specific business logic (taxing, dispatching)
@@ -66,8 +66,17 @@ public class Address {
     @Builder.Default
     private Boolean hasElevator = false;
 
-    @Column(name = "parking_restrictions")
-    private String parkingRestrictions;
+    // Flights of stairs to carry items if there's no elevator; mirrors
+    // RfqAddress.stairsFlights so a booked move keeps this detail.
+    @Column(name = "stairs_flights")
+    private Integer stairsFlights;
+
+    @Column(name = "parking_type")
+    @Enumerated(EnumType.STRING)
+    private ParkingType parkingType;
+
+    @Column(name = "parking_notes")
+    private String parkingNotes;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

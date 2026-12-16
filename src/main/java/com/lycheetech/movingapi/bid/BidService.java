@@ -1,15 +1,33 @@
 package com.lycheetech.movingapi.bid;
 
+import com.lycheetech.movingapi.bid.dto.BidLineItemRequest;
+import com.lycheetech.movingapi.bid.dto.BidLineItemResponse;
+import com.lycheetech.movingapi.bid.dto.BidLookupsResponse;
 import com.lycheetech.movingapi.bid.dto.BidRequest;
 import com.lycheetech.movingapi.bid.dto.BidResponse;
+import com.lycheetech.movingapi.bid.dto.BidTruckRequest;
+import com.lycheetech.movingapi.bid.dto.BidTruckResponse;
+import com.lycheetech.movingapi.bid.dto.CategoryUnitRuleResponse;
+import com.lycheetech.movingapi.bid.dto.TruckTypeResponse;
 import com.lycheetech.movingapi.common.exception.BadRequestException;
 import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
+import com.lycheetech.movingapi.mover.Mover;
 import com.lycheetech.movingapi.mover.MoverRepository;
+import com.lycheetech.movingapi.notification.NotificationPublisher;
+import com.lycheetech.movingapi.notification.NotificationType;
+import com.lycheetech.movingapi.notification.RecipientRole;
+import com.lycheetech.movingapi.notification.event.NotificationEvent;
 import com.lycheetech.movingapi.rfq.RfqRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -20,6 +38,9 @@ public class BidService {
     private final BidStatusRepository bidStatusRepository;
     private final MoverRepository moverRepository;
     private final RfqRepository rfqRepository;
+    private final TruckTypeRepository truckTypeRepository;
+    private final CategoryUnitRuleRepository categoryUnitRuleRepository;
+    private final NotificationPublisher notificationPublisher;
 
     public List<BidResponse> findAll() {
         return bidRepository.findAll().stream().map(this::toResponse).toList();
@@ -37,13 +58,41 @@ public class BidService {
         return toResponse(getOrThrow(id));
     }
 
+    // Reference data for the "place a bid" form: truck types, charge
+    // category/unit enums, and the valid category/unit combinations.
+    public BidLookupsResponse getLookups() {
+        List<TruckTypeResponse> truckTypes = truckTypeRepository.findAll().stream()
+                .filter(TruckType::getIsActive)
+                .sorted(Comparator.comparing(TruckType::getSortOrder))
+                .map(this::toTruckTypeResponse)
+                .toList();
+
+        List<CategoryUnitRuleResponse> categoryUnitRules = categoryUnitRuleRepository.findAll().stream()
+                .sorted(Comparator.comparing(CategoryUnitRule::getSortOrder))
+                .map(this::toCategoryUnitRuleResponse)
+                .toList();
+
+        return BidLookupsResponse.builder()
+                .pricingTypes(List.of(PricingType.values()))
+                .truckTypes(truckTypes)
+                .categoryUnitRules(categoryUnitRules)
+                .build();
+    }
+
+    @Transactional
     public BidResponse create(BidRequest request) {
         var mover = moverRepository.findById(request.getMoverId())
                 .orElseThrow(() -> new ResourceNotFoundException("Mover not found: " + request.getMoverId()));
         var rfq = rfqRepository.findById(request.getRfqId())
                 .orElseThrow(() -> new ResourceNotFoundException("RFQ not found: " + request.getRfqId()));
-        var status = bidStatusRepository.findById(request.getStatusId())
-                .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: " + request.getStatusId()));
+        if (!"OPEN".equals(rfq.getStatus().getName())) {
+            throw new BadRequestException("This request is no longer accepting bids");
+        }
+        var status = request.getStatusId() != null
+                ? bidStatusRepository.findById(request.getStatusId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: " + request.getStatusId()))
+                : bidStatusRepository.findByName("PENDING")
+                    .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: PENDING"));
 
         Integer minHours = normalizeMinHours(request.getPricingType(), request.getMinHours());
 
@@ -52,26 +101,47 @@ public class BidService {
                 .rfq(rfq)
                 .status(status)
                 .pricingType(request.getPricingType())
-                .price(request.getPrice())
+                .basePriceCents(request.getBasePriceCents())
                 .minHours(minHours)
+                .crewSize(request.getCrewSize())
                 .details(request.getDetails())
                 .build();
-        return toResponse(bidRepository.save(bid));
+        bid.getTrucks().addAll(buildTrucks(bid, request.getTrucks()));
+        bid.getLineItems().addAll(buildLineItems(bid, request.getLineItems()));
+
+        Bid saved = bidRepository.save(bid);
+        notifyBidReceived(saved);
+        return toResponse(saved);
     }
 
+    @Transactional
     public BidResponse update(UUID id, BidRequest request) {
         Bid bid = getOrThrow(id);
-        var status = bidStatusRepository.findById(request.getStatusId())
-                .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: " + request.getStatusId()));
+        String previousStatus = bid.getStatus().getName();
+        if (request.getStatusId() != null) {
+            var status = bidStatusRepository.findById(request.getStatusId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: " + request.getStatusId()));
+            bid.setStatus(status);
+        }
 
         Integer minHours = normalizeMinHours(request.getPricingType(), request.getMinHours());
 
-        bid.setStatus(status);
         bid.setPricingType(request.getPricingType());
-        bid.setPrice(request.getPrice());
+        bid.setBasePriceCents(request.getBasePriceCents());
         bid.setMinHours(minHours);
+        bid.setCrewSize(request.getCrewSize());
         bid.setDetails(request.getDetails());
-        return toResponse(bidRepository.save(bid));
+
+        // Replace the full truck/line-item lists; orphanRemoval on Bid's
+        // collections deletes the rows no longer referenced on flush.
+        bid.getTrucks().clear();
+        bid.getTrucks().addAll(buildTrucks(bid, request.getTrucks()));
+        bid.getLineItems().clear();
+        bid.getLineItems().addAll(buildLineItems(bid, request.getLineItems()));
+
+        Bid saved = bidRepository.save(bid);
+        notifyIfDecided(saved, previousStatus);
+        return toResponse(saved);
     }
 
     public void delete(UUID id) {
@@ -93,8 +163,113 @@ public class BidService {
             }
             return 0;
         }
-        // HOURLY
-        return minHours != null ? minHours : 0;
+        // HOURLY: DB's check_hourly_minimum requires at least 1 hour.
+        if (minHours == null || minHours < 1) {
+            throw new BadRequestException("minHours must be at least 1 when pricingType is HOURLY");
+        }
+        return minHours;
+    }
+
+    private List<BidTruck> buildTrucks(Bid bid, List<BidTruckRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            return List.of();
+        }
+        List<BidTruck> trucks = new ArrayList<>();
+        for (BidTruckRequest req : requests) {
+            TruckType truckType = truckTypeRepository.findById(req.getTruckTypeCode())
+                    .orElseThrow(() -> new BadRequestException("Unknown truck type: " + req.getTruckTypeCode()));
+            trucks.add(BidTruck.builder()
+                    .bid(bid)
+                    .truckType(truckType)
+                    .quantity(req.getQuantity() != null ? req.getQuantity() : 1)
+                    .build());
+        }
+        return trucks;
+    }
+
+    private List<BidLineItem> buildLineItems(Bid bid, List<BidLineItemRequest> requests) {
+        if (requests == null || requests.isEmpty()) {
+            return List.of();
+        }
+        List<BidLineItem> lineItems = new ArrayList<>();
+        for (BidLineItemRequest req : requests) {
+            // Mirrors the DB's fk_valid_category_unit constraint so clients
+            // get a clean 400 instead of a raw constraint-violation error.
+            categoryUnitRuleRepository.findByCategoryAndUnitType(req.getCategory(), req.getUnitType())
+                    .orElseThrow(() -> new BadRequestException(
+                            "Unit type " + req.getUnitType() + " is not valid for category " + req.getCategory()));
+            lineItems.add(BidLineItem.builder()
+                    .bid(bid)
+                    .category(req.getCategory())
+                    .label(req.getLabel())
+                    .unitType(req.getUnitType())
+                    .quantity(req.getQuantity() != null ? req.getQuantity() : BigDecimal.ONE)
+                    .unitPriceCents(req.getUnitPriceCents())
+                    .isConditional(Objects.requireNonNullElse(req.getIsConditional(), false))
+                    .build());
+        }
+        return lineItems;
+    }
+
+    // Notifications are sent to SQS only after the surrounding transaction
+    // commits (see NotificationPublisher).
+    private void notifyBidReceived(Bid bid) {
+        Mover mover = bid.getMover();
+        String moverName = mover.getCompanyName() != null && !mover.getCompanyName().isBlank()
+                ? mover.getCompanyName()
+                : mover.getName();
+        notificationPublisher.publish(NotificationEvent.of(
+                NotificationType.BID_RECEIVED,
+                bid.getRfq().getUser().getId(),
+                RecipientRole.USER,
+                "New bid on your move",
+                moverName + " offered " + formatPrice(bid),
+                bidData(bid)));
+    }
+
+    private void notifyIfDecided(Bid bid, String previousStatus) {
+        String status = bid.getStatus().getName();
+        if (status.equals(previousStatus)) {
+            return;
+        }
+        String moveDate = String.valueOf(bid.getRfq().getMoveDate());
+        NotificationEvent event = switch (status) {
+            case "ACCEPTED" -> NotificationEvent.of(NotificationType.BID_ACCEPTED,
+                    bid.getMover().getId(), RecipientRole.MOVER,
+                    "Your bid was accepted",
+                    "Your " + formatPrice(bid) + " bid for the move on " + moveDate + " was accepted.",
+                    bidData(bid));
+            case "REJECTED" -> NotificationEvent.of(NotificationType.BID_REJECTED,
+                    bid.getMover().getId(), RecipientRole.MOVER,
+                    "Bid not selected",
+                    "Your bid for the move on " + moveDate + " was not selected.",
+                    bidData(bid));
+            default -> null;
+        };
+        if (event != null) {
+            notificationPublisher.publish(event);
+        }
+    }
+
+    private static String formatPrice(Bid bid) {
+        String amount = "$" + centsToDollars(bid.getBasePriceCents());
+        if (bid.getPricingType() == PricingType.HOURLY) {
+            amount += "/hr";
+            if (bid.getMinHours() != null && bid.getMinHours() > 0) {
+                amount += " (min " + bid.getMinHours() + " hrs)";
+            }
+        }
+        return amount;
+    }
+
+    private static String centsToDollars(Integer cents) {
+        return BigDecimal.valueOf(cents, 2).toPlainString();
+    }
+
+    private static Map<String, String> bidData(Bid bid) {
+        return Map.of(
+                "bidId", bid.getId().toString(),
+                "rfqId", bid.getRfq().getId().toString());
     }
 
     private BidResponse toResponse(Bid bid) {
@@ -105,11 +280,53 @@ public class BidService {
                 .rfqId(bid.getRfq().getId())
                 .status(bid.getStatus().getName())
                 .pricingType(bid.getPricingType())
-                .price(bid.getPrice())
+                .basePriceCents(bid.getBasePriceCents())
                 .minHours(bid.getMinHours())
+                .crewSize(bid.getCrewSize())
                 .details(bid.getDetails())
+                .trucks(bid.getTrucks().stream().map(this::toTruckResponse).toList())
+                .lineItems(bid.getLineItems().stream().map(this::toLineItemResponse).toList())
                 .createdAt(bid.getCreatedAt())
                 .build();
     }
-}
 
+    private BidTruckResponse toTruckResponse(BidTruck bidTruck) {
+        return BidTruckResponse.builder()
+                .truckTypeCode(bidTruck.getTruckType().getCode())
+                .truckTypeDisplayName(bidTruck.getTruckType().getDisplayName())
+                .quantity(bidTruck.getQuantity())
+                .build();
+    }
+
+    private TruckTypeResponse toTruckTypeResponse(TruckType truckType) {
+        return TruckTypeResponse.builder()
+                .code(truckType.getCode())
+                .displayName(truckType.getDisplayName())
+                .capacityCuft(truckType.getCapacityCuft())
+                .recommendedFor(truckType.getRecommendedFor())
+                .sortOrder(truckType.getSortOrder())
+                .build();
+    }
+
+    private CategoryUnitRuleResponse toCategoryUnitRuleResponse(CategoryUnitRule rule) {
+        return CategoryUnitRuleResponse.builder()
+                .category(rule.getCategory())
+                .unitType(rule.getUnitType())
+                .isDefault(rule.getIsDefault())
+                .allowConditional(rule.getAllowConditional())
+                .sortOrder(rule.getSortOrder())
+                .build();
+    }
+
+    private BidLineItemResponse toLineItemResponse(BidLineItem lineItem) {
+        return BidLineItemResponse.builder()
+                .id(lineItem.getId())
+                .category(lineItem.getCategory())
+                .label(lineItem.getLabel())
+                .unitType(lineItem.getUnitType())
+                .quantity(lineItem.getQuantity())
+                .unitPriceCents(lineItem.getUnitPriceCents())
+                .isConditional(lineItem.getIsConditional())
+                .build();
+    }
+}

@@ -26,5 +26,7 @@ public class MoverRequest {
     private String vehicleUrl;
     private Set<Long> subAreaIds;
     private Set<Long> serviceIds;
+    // null = leave unchanged on update (defaults to false on create).
+    private Boolean acceptsLongDistance;
 }
 

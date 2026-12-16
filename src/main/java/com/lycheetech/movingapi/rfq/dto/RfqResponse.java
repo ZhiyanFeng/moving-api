@@ -22,7 +22,15 @@ public class RfqResponse {
     private String status;
     private RfqAddress originAddress;
     private RfqAddress destinationAddress;
+    // Resolved from originAddress.city at create/update time; null if the
+    // city has no known metro area alias (see GeographyResolutionService).
+    private Long originMetroAreaId;
+    private String originMetroAreaName;
     private LocalDate moveDate;
+    private Integer roomsToMove;
+    // Backend-calculated truck/crew sizing estimate - see
+    // RfqService.calculateEstimatedCubicFeet; never client-supplied.
+    private Integer estimatedCubicFeet;
     private boolean isFlexibleDate;
     private String notes;
     private List<SpecialtyItem> specialtyItems;

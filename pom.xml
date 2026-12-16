@@ -39,6 +39,29 @@
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
+			<!-- Pins all AWS SDK v2 modules to the version the existing S3
+			     integration (com.lycheetech.movingapi.media) was built
+			     against. Declared before the Spring Cloud AWS BOM below so it
+			     wins for shared artifacts (e.g. aws-core, sdk-core) that the
+			     Spring Cloud AWS BOM would otherwise downgrade, which causes
+			     NoSuchMethodError at runtime when mixed with software.amazon.awssdk:s3. -->
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>2.57.11</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<!-- Spring Cloud AWS BOM (4.2.x targets Spring Boot 4.0.x / Spring
+			     Framework 7.0.x) so spring-cloud-aws-starter-sqs picks up a
+			     compatible, consistent version automatically. -->
+			<dependency>
+				<groupId>io.awspring.cloud</groupId>
+				<artifactId>spring-cloud-aws-dependencies</artifactId>
+				<version>4.2.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 		</dependencies>
 	</dependencyManagement>
 	<dependencies>
@@ -133,6 +156,14 @@
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
 			<version>2.57.11</version>
+		</dependency>
+
+		<!-- Spring Cloud AWS SQS: provides SqsTemplate/@SqsListener for the
+		     notification module (com.lycheetech.movingapi.notification).
+		     Version is managed by the spring-cloud-aws-dependencies BOM above. -->
+		<dependency>
+			<groupId>io.awspring.cloud</groupId>
+			<artifactId>spring-cloud-aws-starter-sqs</artifactId>
 		</dependency>
 
 	</dependencies>

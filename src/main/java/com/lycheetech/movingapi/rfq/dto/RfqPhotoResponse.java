@@ -10,5 +10,8 @@ import java.util.UUID;
 public class RfqPhotoResponse {
     private UUID id;
     private String s3ObjectKey;
+    // Short-lived presigned GET URL for displaying the photo; null if it
+    // couldn't be generated.
+    private String url;
     private Short displayOrder;
 }

@@ -1,6 +1,7 @@
 package com.lycheetech.movingapi.rfq;
 
 import com.lycheetech.movingapi.common.audit.BaseEntity;
+import com.lycheetech.movingapi.lookup.geo.MetroArea;
 import com.lycheetech.movingapi.lookup.movingservice.MovingService;
 import com.lycheetech.movingapi.rfq.dto.RfqAddress;
 import com.lycheetech.movingapi.rfq.dto.SpecialtyItem;
@@ -56,8 +57,29 @@ public class Rfq extends BaseEntity {
     @Column(name = "destination_address", nullable = false, columnDefinition = "jsonb")
     private RfqAddress destinationAddress;
 
+    // Resolved once at create/update time from originAddress.city (see
+    // GeographyResolutionService); null if the city has no known alias.
+    // Used to match movers by their serviced sub-areas' metro area without
+    // parsing addresses at query time.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "origin_metro_area_id")
+    private MetroArea originMetroArea;
+
     @Column(name = "move_date", nullable = false)
     private LocalDate moveDate;
+
+    // Customer-selected move size (0 = Studio/Few Specific Items/Storage,
+    // 1 = 1 Bed/Single Room, 2 = 2 Bed, etc.) - see
+    // RfqService.calculateEstimatedCubicFeet.
+    @Column(name = "rooms_to_move", nullable = false)
+    @Builder.Default
+    private Integer roomsToMove = 0;
+
+    // Backend-calculated truck/crew sizing estimate; never accepted from the
+    // client directly, always recomputed on create/update.
+    @Column(name = "estimated_cubic_feet", nullable = false)
+    @Builder.Default
+    private Integer estimatedCubicFeet = 0;
 
     // Lets the customer signal they can shift the move date by a few days if
     // it helps match with a mover, without changing the requested moveDate.

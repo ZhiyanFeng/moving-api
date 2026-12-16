@@ -2,6 +2,7 @@ package com.lycheetech.movingapi.rfq;
 
 import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
+import com.lycheetech.movingapi.rfq.dto.RfqLookupsResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoBatchRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoResponse;
@@ -27,6 +28,18 @@ public class RfqController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<RfqResponse>>> getAll() {
         return ResponseEntity.ok(ApiResponse.success(rfqService.findAll()));
+    }
+
+    @GetMapping("/open")
+    public ResponseEntity<ApiResponse<List<RfqResponse>>> getOpen() {
+        return ResponseEntity.ok(ApiResponse.success(rfqService.findOpen()));
+    }
+
+    // Reference data (moving services, parking types, location tree) for
+    // the frontend's "create RFQ" wizard.
+    @GetMapping("/lookups")
+    public ResponseEntity<ApiResponse<RfqLookupsResponse>> getLookups() {
+        return ResponseEntity.ok(ApiResponse.success(rfqService.getLookups()));
     }
 
     @GetMapping("/user/{userId}")

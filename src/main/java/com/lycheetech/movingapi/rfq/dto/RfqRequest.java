@@ -3,6 +3,7 @@ package com.lycheetech.movingapi.rfq.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 
 import com.lycheetech.movingapi.rfq.AdditionalServiceType;
@@ -13,6 +14,7 @@ import java.util.List;
 @Data
 public class RfqRequest {
 
+    @NotNull
     private Long serviceId;
 
     private Long statusId;
@@ -28,6 +30,15 @@ public class RfqRequest {
     @NotNull
     @Future
     private LocalDate moveDate;
+
+    // Customer-selected move size (0 = Studio / Few Specific Items /
+    // Storage, 1 = 1 Bed / Single Room, 2 = 2 Bed, etc.), used with
+    // originAddress.propertyType to calculate estimatedCubicFeet on the
+    // backend - see RfqService.calculateEstimatedCubicFeet. Defaults to 0
+    // (matching the rfqs.rooms_to_move column default) when omitted.
+    @NotNull
+    @PositiveOrZero
+    private Integer roomsToMove;
 
     // Customer can indicate they're open to shifting moveDate by a couple of
     // days; defaults to false (not flexible) when omitted.

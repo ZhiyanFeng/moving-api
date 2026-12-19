@@ -141,6 +141,9 @@ public class BidService {
 
         Bid saved = bidRepository.save(bid);
         notifyIfDecided(saved, previousStatus);
+        if ("ACCEPTED".equals(saved.getStatus().getName()) && !"ACCEPTED".equals(previousStatus)) {
+            rejectOtherBids(saved);
+        }
         return toResponse(saved);
     }
 
@@ -248,6 +251,25 @@ public class BidService {
         };
         if (event != null) {
             notificationPublisher.publish(event);
+        }
+    }
+
+    // Only one bid can win an RFQ: once a bid is accepted, every other bid on
+    // the same RFQ that hasn't already been decided (REJECTED) or pulled by
+    // the mover (WITHDRAWN) is auto-rejected, each firing its own
+    // BID_REJECTED notification via the existing notifyIfDecided path.
+    private void rejectOtherBids(Bid acceptedBid) {
+        var rejectedStatus = bidStatusRepository.findByName("REJECTED")
+                .orElseThrow(() -> new ResourceNotFoundException("Bid status not found: REJECTED"));
+        List<Bid> others = bidRepository.findByRfqIdAndIdNot(acceptedBid.getRfq().getId(), acceptedBid.getId());
+        for (Bid other : others) {
+            String previousStatus = other.getStatus().getName();
+            if ("REJECTED".equals(previousStatus) || "WITHDRAWN".equals(previousStatus)) {
+                continue;
+            }
+            other.setStatus(rejectedStatus);
+            bidRepository.save(other);
+            notifyIfDecided(other, previousStatus);
         }
     }
 

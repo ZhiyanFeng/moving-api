@@ -34,6 +34,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -81,6 +82,21 @@ public class RfqService {
 
     public RfqResponse findById(UUID id) {
         return toResponse(getOrThrow(id));
+    }
+
+    // Invoked by RfqExpirationScheduler. Bulk-flips every OPEN RFQ whose move
+    // date has already fully passed to EXPIRED, so stale requests stop
+    // showing up in the mover marketplace feed and the customer's "open RFQs"
+    // list without requiring anyone to act on them. The cutoff is "today"
+    // (not "tomorrow"), so an RFQ stays OPEN through its actual move date and
+    // only expires the day after - returns the number of RFQs expired.
+    @Transactional
+    public int expirePastMoveDateRfqs() {
+        var openStatus = rfqStatusRepository.findByName("OPEN")
+                .orElseThrow(() -> new ResourceNotFoundException("RFQ status not found: OPEN"));
+        var expiredStatus = rfqStatusRepository.findByName("EXPIRED")
+                .orElseThrow(() -> new ResourceNotFoundException("RFQ status not found: EXPIRED"));
+        return rfqRepository.expireOpenRfqsWithMoveDateBefore(openStatus, expiredStatus, LocalDate.now());
     }
 
     // Reference data to bootstrap the "create RFQ" wizard in one round trip

@@ -91,6 +91,25 @@ class RfqServiceIntegrationTest {
         assertThat(updated.getAdditionalServices()).containsExactly(AdditionalServiceType.MOVING_BLANKETS);
     }
 
+    @Test
+    void expirePastMoveDateRfqs_flipsOpenRfqWithPastMoveDateToExpired_butLeavesFutureRfqOpen() {
+        User user = userRepository.save(testUser());
+
+        RfqRequest pastRequest = baseRequest();
+        pastRequest.setMoveDate(LocalDate.now().minusDays(1));
+        RfqResponse pastRfq = rfqService.create(user.getFirebaseUid(), pastRequest);
+
+        RfqRequest futureRequest = baseRequest();
+        futureRequest.setMoveDate(LocalDate.now().plusDays(7));
+        RfqResponse futureRfq = rfqService.create(user.getFirebaseUid(), futureRequest);
+
+        int expiredCount = rfqService.expirePastMoveDateRfqs();
+
+        assertThat(expiredCount).isEqualTo(1);
+        assertThat(rfqService.findById(pastRfq.getId()).getStatus()).isEqualTo("EXPIRED");
+        assertThat(rfqService.findById(futureRfq.getId()).getStatus()).isEqualTo("OPEN");
+    }
+
     private RfqRequest baseRequest() {
         RfqRequest request = new RfqRequest();
         request.setServiceId(movingServiceRepository.findByCode("RESIDENTIAL_MOVING").orElseThrow().getId());

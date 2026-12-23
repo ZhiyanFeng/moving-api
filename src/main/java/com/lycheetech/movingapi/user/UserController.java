@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.user;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.user.dto.UserRequest;
 import com.lycheetech.movingapi.user.dto.UserResponse;
@@ -32,16 +32,16 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<UserResponse>> me(@AuthenticationPrincipal FirebaseUserPrincipal principal) {
-        String firebaseUid = principal.getUid();
-        return ResponseEntity.ok(ApiResponse.success(userService.findByFirebaseUid(firebaseUid)));
+    public ResponseEntity<ApiResponse<UserResponse>> me(@AuthenticationPrincipal CognitoUserPrincipal principal) {
+        String cognitoSub = principal.getSub();
+        return ResponseEntity.ok(ApiResponse.success(userService.findByCognitoSub(cognitoSub)));
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserResponse>> create(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+    public ResponseEntity<ApiResponse<UserResponse>> create(@AuthenticationPrincipal CognitoUserPrincipal principal,
                                                              @Valid @RequestBody UserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("User created", userService.create(principal.getUid(), request)));
+                .body(ApiResponse.success("User created", userService.create(principal.getSub(), request)));
     }
 
     @PutMapping("/{id}")

@@ -29,8 +29,8 @@ public class Mover extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "firebase_uid", nullable = false, length = 128)
-    private String firebaseUid;
+    @Column(name = "cognito_sub", nullable = false, length = 128)
+    private String cognitoSub;
 
     @Column(nullable = false)
     private String name;

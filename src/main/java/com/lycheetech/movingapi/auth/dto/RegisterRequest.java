@@ -8,7 +8,7 @@ import lombok.Data;
 public class RegisterRequest {
 
     @NotBlank
-    private String firebaseUid;
+    private String cognitoSub;
 
     @NotBlank
     @Email

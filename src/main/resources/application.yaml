@@ -24,6 +24,16 @@ spring:
     # existing schema as already being at baselineVersion (default 1) and only
     # apply migrations newer than that, instead of failing.
     baseline-on-migrate: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Standard OIDC discovery (.well-known/openid-configuration + JWKS)
+          # for the Cognito User Pool that issues the ID tokens verified on
+          # every incoming request (see CognitoJwtDecoderConfig,
+          # CognitoJwtAuthenticationConverter). Replaces the previous
+          # FirebaseAuth.verifyIdToken flow.
+          issuer-uri: "https://cognito-idp.${AWS_REGION:ca-central-1}.amazonaws.com/${COGNITO_USER_POOL_ID:}"
 
 logging:
   pattern:
@@ -35,12 +45,24 @@ logging:
     org.springframework.security.web.FilterChainProxy: DEBUG
     org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
 
-# Firebase Admin SDK credentials (path to service-account JSON). If left blank,
-# falls back to src/main/resources/google-service-account.json, then to
-# Application Default Credentials (e.g. GOOGLE_APPLICATION_CREDENTIALS env var).
+# Firebase Admin SDK credentials (path to service-account JSON), used only
+# for Firebase Cloud Messaging push notifications (see
+# com.lycheetech.movingapi.notification) - authentication no longer uses
+# Firebase. If left blank, falls back to
+# src/main/resources/google-service-account.json, then to Application Default
+# Credentials (e.g. GOOGLE_APPLICATION_CREDENTIALS env var).
 firebase:
   credentials:
     path: "${FIREBASE_CREDENTIALS_PATH:classpath:google-service-account.json}"
+
+# AWS Cognito User Pool backing authentication (see
+# com.lycheetech.movingapi.config.CognitoJwtDecoderConfig). user-pool-id feeds
+# the issuer-uri above; client-id is the mobile app's Cognito app client id,
+# used to validate the ID token's "aud" claim.
+cognito:
+  user-pool-id: "${COGNITO_USER_POOL_ID:}"
+  client-id: "${COGNITO_CLIENT_ID:}"
+
 
 # Google Distance Matrix API key, used to estimate driving distance between
 # an RFQ's origin and destination addresses so movers can see trip length

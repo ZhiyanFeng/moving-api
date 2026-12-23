@@ -35,7 +35,7 @@ class MoverServiceIntegrationTest {
         Long subAreaId2 = subAreaRepository.findAll().get(1).getId();
 
         MoverRegisterRequest registerRequest = new MoverRegisterRequest();
-        registerRequest.setFirebaseUid("test-uid-" + System.nanoTime());
+        registerRequest.setCognitoSub("test-uid-" + System.nanoTime());
         registerRequest.setEmail("mover-" + System.nanoTime() + "@example.com");
         registerRequest.setName("Test Mover");
         registerRequest.setPhoneNumber("555-0000");

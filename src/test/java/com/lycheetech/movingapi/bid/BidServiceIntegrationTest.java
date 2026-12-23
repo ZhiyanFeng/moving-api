@@ -54,7 +54,7 @@ class BidServiceIntegrationTest {
         Mover mover2 = moverRepository.save(testMover());
         Mover mover3 = moverRepository.save(testMover());
 
-        RfqResponse rfq = rfqService.create(user.getFirebaseUid(), rfqRequest());
+        RfqResponse rfq = rfqService.create(user.getCognitoSub(), rfqRequest());
 
         BidResponse bid1 = bidService.create(bidRequest(mover1.getId(), rfq.getId()));
         BidResponse bid2 = bidService.create(bidRequest(mover2.getId(), rfq.getId()));
@@ -107,7 +107,7 @@ class BidServiceIntegrationTest {
     private User testUser() {
         String unique = UUID.randomUUID().toString();
         return User.builder()
-                .firebaseUid("test-uid-" + unique)
+                .cognitoSub("test-uid-" + unique)
                 .email("bid-test-" + unique + "@example.com")
                 .firstName("Test")
                 .lastName("User")
@@ -118,7 +118,7 @@ class BidServiceIntegrationTest {
     private Mover testMover() {
         String unique = UUID.randomUUID().toString();
         return Mover.builder()
-                .firebaseUid("mover-uid-" + unique)
+                .cognitoSub("mover-uid-" + unique)
                 .name("Test Mover")
                 .email("mover-test-" + unique + "@example.com")
                 .build();

@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.rfq;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqLookupsResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoBatchRequest;
@@ -58,10 +58,10 @@ public class RfqController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<RfqResponse>> create(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+    public ResponseEntity<ApiResponse<RfqResponse>> create(@AuthenticationPrincipal CognitoUserPrincipal principal,
                                                             @Valid @RequestBody RfqRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("RFQ created", rfqService.create(principal.getUid(), request)));
+                .body(ApiResponse.success("RFQ created", rfqService.create(principal.getSub(), request)));
     }
 
     @PutMapping("/{id}")

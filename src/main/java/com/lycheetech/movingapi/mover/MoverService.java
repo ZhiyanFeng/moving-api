@@ -28,10 +28,10 @@ public class MoverService {
     public MoverResponse findById(UUID id) {
         return toResponse(getOrThrow(id));
     }
-    public MoverResponse findByFirebaseUid(String firebaseUid) {
-        return moverRepository.findByFirebaseUid(firebaseUid)
+    public MoverResponse findByCognitoSub(String cognitoSub) {
+        return moverRepository.findByCognitoSub(cognitoSub)
                 .map(this::toResponse)
-                .orElseThrow(() -> new ResourceNotFoundException("Mover not found for firebase uid: " + firebaseUid));
+                .orElseThrow(() -> new ResourceNotFoundException("Mover not found for Cognito sub: " + cognitoSub));
     }
     @Transactional
     public MoverResponse create(MoverRequest request) {
@@ -60,12 +60,12 @@ public class MoverService {
         if (moverRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("Email already registered: " + request.getEmail());
         }
-        if (moverRepository.existsByFirebaseUid(request.getFirebaseUid())) {
-            throw new BadRequestException("Firebase UID already registered: " + request.getFirebaseUid());
+        if (moverRepository.existsByCognitoSub(request.getCognitoSub())) {
+            throw new BadRequestException("Cognito sub already registered: " + request.getCognitoSub());
         }
         Set<MovingService> services = resolveServices(request.getServiceIds());
         Mover mover = Mover.builder()
-                .firebaseUid(request.getFirebaseUid())
+                .cognitoSub(request.getCognitoSub())
                 .name(request.getName())
                 .companyName(request.getCompanyName())
                 .email(request.getEmail())

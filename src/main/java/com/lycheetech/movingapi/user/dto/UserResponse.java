@@ -11,7 +11,7 @@ import java.util.UUID;
 @Builder
 public class UserResponse {
     private UUID id;
-    private String firebaseUid;
+    private String cognitoSub;
     private String email;
     private String firstName;
     private String lastName;

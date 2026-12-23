@@ -1,7 +1,6 @@
 package com.lycheetech.movingapi.config;
 
-import com.google.firebase.auth.FirebaseAuth;
-import com.lycheetech.movingapi.auth.firebase.FirebaseTokenAuthenticationFilter;
+import com.lycheetech.movingapi.auth.cognito.CognitoJwtAuthenticationConverter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,7 +11,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -34,13 +32,15 @@ public class SecurityConfig {
             "/api/v1/geography/**"
     };
 
-    private final FirebaseAuth firebaseAuth;
+    private final CognitoJwtAuthenticationConverter cognitoJwtAuthenticationConverter;
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
 
     /**
-     * All real authentication is handled by FirebaseTokenAuthenticationFilter
-     * (Firebase ID tokens), not Spring Security's username/password machinery.
-     * Defining this empty UserDetailsService bean stops Spring Boot's
+     * All real authentication is handled by Spring Security's OAuth2
+     * resource server verifying AWS Cognito ID tokens (see
+     * CognitoJwtDecoderConfig/CognitoJwtAuthenticationConverter), not Spring
+     * Security's username/password machinery. Defining this empty
+     * UserDetailsService bean stops Spring Boot's
      * UserDetailsServiceAutoConfiguration from generating and logging a
      * random default-user password on every startup.
      */
@@ -59,8 +59,9 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(new FirebaseTokenAuthenticationFilter(firebaseAuth),
-                    UsernamePasswordAuthenticationFilter.class);
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(cognitoJwtAuthenticationConverter))
+                .authenticationEntryPoint(restAuthenticationEntryPoint));
         return http.build();
     }
 }

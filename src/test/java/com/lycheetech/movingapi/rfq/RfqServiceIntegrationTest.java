@@ -45,7 +45,7 @@ class RfqServiceIntegrationTest {
                 AdditionalServiceType.FURNITURE_DISASSEMBLY,
                 AdditionalServiceType.PACKING_HELP));
 
-        RfqResponse created = rfqService.create(user.getFirebaseUid(), request);
+        RfqResponse created = rfqService.create(user.getCognitoSub(), request);
 
         assertThat(created.isFlexibleDate()).isTrue();
         assertThat(created.getAdditionalServices())
@@ -64,7 +64,7 @@ class RfqServiceIntegrationTest {
         RfqRequest request = baseRequest();
         // isFlexibleDate / additionalServices intentionally left unset.
 
-        RfqResponse created = rfqService.create(user.getFirebaseUid(), request);
+        RfqResponse created = rfqService.create(user.getCognitoSub(), request);
 
         assertThat(created.isFlexibleDate()).isFalse();
         assertThat(created.getAdditionalServices()).isEmpty();
@@ -77,7 +77,7 @@ class RfqServiceIntegrationTest {
     @Test
     void update_changesFlexibleDateAndAdditionalServices() {
         User user = userRepository.save(testUser());
-        RfqResponse created = rfqService.create(user.getFirebaseUid(), baseRequest());
+        RfqResponse created = rfqService.create(user.getCognitoSub(), baseRequest());
         assertThat(created.isFlexibleDate()).isFalse();
         assertThat(created.getAdditionalServices()).isEmpty();
 
@@ -97,11 +97,11 @@ class RfqServiceIntegrationTest {
 
         RfqRequest pastRequest = baseRequest();
         pastRequest.setMoveDate(LocalDate.now().minusDays(1));
-        RfqResponse pastRfq = rfqService.create(user.getFirebaseUid(), pastRequest);
+        RfqResponse pastRfq = rfqService.create(user.getCognitoSub(), pastRequest);
 
         RfqRequest futureRequest = baseRequest();
         futureRequest.setMoveDate(LocalDate.now().plusDays(7));
-        RfqResponse futureRfq = rfqService.create(user.getFirebaseUid(), futureRequest);
+        RfqResponse futureRfq = rfqService.create(user.getCognitoSub(), futureRequest);
 
         int expiredCount = rfqService.expirePastMoveDateRfqs();
 
@@ -130,7 +130,7 @@ class RfqServiceIntegrationTest {
     private User testUser() {
         String unique = UUID.randomUUID().toString();
         return User.builder()
-                .firebaseUid("test-uid-" + unique)
+                .cognitoSub("test-uid-" + unique)
                 .email("rfq-test-" + unique + "@example.com")
                 .firstName("Test")
                 .lastName("User")

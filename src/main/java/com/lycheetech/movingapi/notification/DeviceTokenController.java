@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.notification;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.mover.Mover;
 import com.lycheetech.movingapi.mover.MoverRepository;
 import com.lycheetech.movingapi.notification.dto.RegisterDeviceRequest;
@@ -36,31 +36,31 @@ public class DeviceTokenController {
     private final MoverRepository moverRepository;
 
     @PostMapping
-    public ResponseEntity<Void> register(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+    public ResponseEntity<Void> register(@AuthenticationPrincipal CognitoUserPrincipal principal,
                                           @Valid @RequestBody RegisterDeviceRequest request) {
-        Recipient recipient = resolveRecipient(principal.getUid());
+        Recipient recipient = resolveRecipient(principal.getSub());
         deviceTokenService.upsertDeviceToken(recipient.id(), recipient.role(), request.getFcmToken(), request.getPlatform());
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> deregister(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+    public ResponseEntity<Void> deregister(@AuthenticationPrincipal CognitoUserPrincipal principal,
                                             @RequestParam String fcmToken) {
-        Recipient recipient = resolveRecipient(principal.getUid());
+        Recipient recipient = resolveRecipient(principal.getSub());
         deviceTokenService.deactivateDeviceToken(recipient.id(), recipient.role(), fcmToken);
         return ResponseEntity.noContent().build();
     }
 
     /**
-     * Resolves the authenticated Firebase UID to whichever account it
-     * belongs to. A given firebase_uid should only ever match a User or a
+     * Resolves the authenticated Cognito sub to whichever account it
+     * belongs to. A given cognito_sub should only ever match a User or a
      * Mover, never both.
      */
-    private Recipient resolveRecipient(String firebaseUid) {
-        return userRepository.findByFirebaseUid(firebaseUid)
+    private Recipient resolveRecipient(String cognitoSub) {
+        return userRepository.findByCognitoSub(cognitoSub)
                 .map(User::getId)
                 .map(id -> new Recipient(id, RecipientRole.USER))
-                .or(() -> moverRepository.findByFirebaseUid(firebaseUid)
+                .or(() -> moverRepository.findByCognitoSub(cognitoSub)
                         .map(Mover::getId)
                         .map(id -> new Recipient(id, RecipientRole.MOVER)))
                 .orElseThrow(() -> new AccessDeniedException("No user or mover account found for this caller"));

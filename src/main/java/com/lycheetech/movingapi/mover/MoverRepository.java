@@ -10,7 +10,7 @@ import java.util.UUID;
 public interface MoverRepository extends JpaRepository<Mover, UUID> {
     Optional<Mover> findByEmail(String email);
     boolean existsByEmail(String email);
-    Optional<Mover> findByFirebaseUid(String firebaseUid);
-    boolean existsByFirebaseUid(String firebaseUid);
+    Optional<Mover> findByCognitoSub(String cognitoSub);
+    boolean existsByCognitoSub(String cognitoSub);
 }
 

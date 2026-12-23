@@ -113,9 +113,9 @@ public class RfqService {
     }
 
     @Transactional
-    public RfqResponse create(String firebaseUid, RfqRequest request) {
-        var user = userRepository.findByFirebaseUid(firebaseUid)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found for firebase uid: " + firebaseUid));
+    public RfqResponse create(String cognitoSub, RfqRequest request) {
+        var user = userRepository.findByCognitoSub(cognitoSub)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for Cognito sub: " + cognitoSub));
         // A brand-new RFQ is always OPEN - status is system-controlled, not
         // client-supplied, so request.getStatusId() is ignored on create.
         var status = rfqStatusRepository.findByName("OPEN")

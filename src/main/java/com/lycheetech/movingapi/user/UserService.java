@@ -24,20 +24,20 @@ public class UserService {
         return toResponse(getOrThrow(id));
     }
 
-    public UserResponse findByFirebaseUid(String firebaseUid) {
-        return toResponse(userRepository.findByFirebaseUid(firebaseUid)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found for firebase uid: " + firebaseUid)));
+    public UserResponse findByCognitoSub(String cognitoSub) {
+        return toResponse(userRepository.findByCognitoSub(cognitoSub)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found for Cognito sub: " + cognitoSub)));
     }
 
-    public UserResponse create(String firebaseUid, UserRequest request) {
+    public UserResponse create(String cognitoSub, UserRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("Email already in use: " + request.getEmail());
         }
-        if (userRepository.existsByFirebaseUid(firebaseUid)) {
-            throw new BadRequestException("Firebase UID already in use: " + firebaseUid);
+        if (userRepository.existsByCognitoSub(cognitoSub)) {
+            throw new BadRequestException("Cognito sub already in use: " + cognitoSub);
         }
         User user = User.builder()
-                .firebaseUid(firebaseUid)
+                .cognitoSub(cognitoSub)
                 .email(request.getEmail())
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
@@ -69,7 +69,7 @@ public class UserService {
     private UserResponse toResponse(User user) {
         return UserResponse.builder()
                 .id(user.getId())
-                .firebaseUid(user.getFirebaseUid())
+                .cognitoSub(user.getCognitoSub())
                 .email(user.getEmail())
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())

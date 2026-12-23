@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.review;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.review.dto.MoverReviewRequest;
 import com.lycheetech.movingapi.review.dto.MoverReviewResponse;
@@ -26,12 +26,12 @@ public class MoverReviewController {
 
     @PostMapping("/api/v1/moves/{moveId}/review")
     public ResponseEntity<ApiResponse<MoverReviewResponse>> create(
-            @AuthenticationPrincipal FirebaseUserPrincipal principal,
+            @AuthenticationPrincipal CognitoUserPrincipal principal,
             @PathVariable UUID moveId,
             @Valid @RequestBody MoverReviewRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Review submitted",
-                        moverReviewService.create(moveId, principal.getUid(), request)));
+                        moverReviewService.create(moveId, principal.getSub(), request)));
     }
 
     @GetMapping("/api/v1/movers/{moverId}/reviews")

@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.move;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.move.dto.MoveRequest;
 import com.lycheetech.movingapi.move.dto.MoveResponse;
@@ -55,11 +55,11 @@ public class MoveController {
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<ApiResponse<MoveResponse>> updateStatus(@AuthenticationPrincipal FirebaseUserPrincipal principal,
+    public ResponseEntity<ApiResponse<MoveResponse>> updateStatus(@AuthenticationPrincipal CognitoUserPrincipal principal,
                                                                    @PathVariable UUID id,
                                                                    @Valid @RequestBody MoveStatusUpdateRequest request) {
         return ResponseEntity.ok(ApiResponse.success("Move status updated",
-                moveService.updateStatus(id, principal.getUid(), request.getStatus())));
+                moveService.updateStatus(id, principal.getSub(), request.getStatus())));
     }
 
     @DeleteMapping("/{id}")

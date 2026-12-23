@@ -98,9 +98,9 @@ public class MoveService {
     }
 
     @Transactional
-    public MoveResponse updateStatus(UUID id, String firebaseUid, String statusName) {
+    public MoveResponse updateStatus(UUID id, String cognitoSub, String statusName) {
         Move move = getOrThrow(id);
-        if (!firebaseUid.equals(move.getMover().getFirebaseUid())) {
+        if (!cognitoSub.equals(move.getMover().getCognitoSub())) {
             throw new AccessDeniedException("Only the assigned mover can update this move's status");
         }
         var status = moveStatusRepository.findByName(statusName.trim().toUpperCase())

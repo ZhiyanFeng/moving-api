@@ -42,13 +42,13 @@ public class MoverReviewService {
     private final ReviewTagRepository reviewTagRepository;
 
     @Transactional
-    public MoverReviewResponse create(UUID moveId, String firebaseUid, MoverReviewRequest request) {
+    public MoverReviewResponse create(UUID moveId, String cognitoSub, MoverReviewRequest request) {
         Move move = moveRepository.findById(moveId)
                 .orElseThrow(() -> new ResourceNotFoundException("Move not found: " + moveId));
 
         // Verified = the reviewer must be the customer on this exact move,
         // and the move must actually be completed.
-        if (!firebaseUid.equals(move.getCustomer().getFirebaseUid())) {
+        if (!cognitoSub.equals(move.getCustomer().getCognitoSub())) {
             throw new AccessDeniedException("Only the customer on this move can leave a review");
         }
         if (!COMPLETED_STATUS.equals(move.getStatus().getName())) {

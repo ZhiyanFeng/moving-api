@@ -83,6 +83,13 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+		<!-- Verifies AWS Cognito-issued ID tokens as a standard OAuth2/OIDC
+		     resource server (replaces the previous Firebase ID token
+		     verification in auth/firebase). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
@@ -144,6 +151,10 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Firebase Admin SDK: used only for Firebase Cloud Messaging push
+		     notifications (see com.lycheetech.movingapi.notification). It is
+		     NOT used for authentication anymore - auth has moved to AWS
+		     Cognito, verified via spring-boot-starter-oauth2-resource-server. -->
 		<dependency>
 			<groupId>com.google.firebase</groupId>
 			<artifactId>firebase-admin</artifactId>

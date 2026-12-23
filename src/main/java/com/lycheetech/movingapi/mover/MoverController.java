@@ -1,6 +1,6 @@
 package com.lycheetech.movingapi.mover;
 
-import com.lycheetech.movingapi.auth.firebase.FirebaseUserPrincipal;
+import com.lycheetech.movingapi.auth.cognito.CognitoUserPrincipal;
 import com.lycheetech.movingapi.common.response.ApiResponse;
 import com.lycheetech.movingapi.mover.dto.MoverRegisterRequest;
 import com.lycheetech.movingapi.mover.dto.MoverRequest;
@@ -28,8 +28,8 @@ public class MoverController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<MoverResponse>> me(@AuthenticationPrincipal FirebaseUserPrincipal principal) {
-        return ResponseEntity.ok(ApiResponse.success(moverService.findByFirebaseUid(principal.getUid())));
+    public ResponseEntity<ApiResponse<MoverResponse>> me(@AuthenticationPrincipal CognitoUserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(moverService.findByCognitoSub(principal.getSub())));
     }
 
     @GetMapping("/{id}")

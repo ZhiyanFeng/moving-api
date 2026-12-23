@@ -30,11 +30,11 @@ public class AuthService {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("Email already registered: " + request.getEmail());
         }
-        if (userRepository.existsByFirebaseUid(request.getFirebaseUid())) {
-            throw new BadRequestException("Firebase UID already registered: " + request.getFirebaseUid());
+        if (userRepository.existsByCognitoSub(request.getCognitoSub())) {
+            throw new BadRequestException("Cognito sub already registered: " + request.getCognitoSub());
         }
         User user = User.builder()
-                .firebaseUid(request.getFirebaseUid())
+                .cognitoSub(request.getCognitoSub())
                 .email(request.getEmail())
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())

@@ -21,14 +21,11 @@ import java.io.InputStream;
  * and exposes the {@link FirebaseMessaging} client used to send push
  * notifications to devices registered via {@code DeviceTokenController}.
  * <p>
- * The {@code FirebaseApp} bean lives here (in the notification package)
- * rather than being duplicated per-feature because the Firebase Admin SDK
- * only allows a single default app instance per JVM; {@code
- * com.lycheetech.movingapi.config.FirebaseConfig} (used for verifying
- * Firebase ID tokens on incoming requests) injects this same bean rather
- * than creating its own. If this module is ever extracted into a separate
- * notification microservice, that other config class's dependency on this
- * bean is the one seam that will need to be re-pointed.
+ * This is now the only consumer of the Firebase Admin SDK: authentication
+ * has moved to AWS Cognito (see
+ * {@code com.lycheetech.movingapi.config.CognitoJwtDecoderConfig}), so this
+ * {@code FirebaseApp}/{@code FirebaseMessaging} pair exists solely to send
+ * push notifications, not to verify ID tokens.
  * <p>
  * Credentials are resolved in this order:
  * 1. Path given by {@code firebase.credentials.path} (env FIREBASE_CREDENTIALS_PATH).

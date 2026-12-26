@@ -1,6 +1,7 @@
 package com.lycheetech.movingapi.rfq.dto;
 
 import com.lycheetech.movingapi.address.ParkingType;
+import com.lycheetech.movingapi.lookup.additionalservice.dto.AdditionalServiceLookupResponse;
 import com.lycheetech.movingapi.lookup.geo.dto.GeographyCountryResponse;
 import com.lycheetech.movingapi.lookup.movingservice.dto.MovingServiceResponse;
 import com.lycheetech.movingapi.lookup.propertytype.dto.PropertyTypeResponse;
@@ -25,5 +26,6 @@ public class RfqLookupsResponse {
     private List<ParkingType> parkingTypes;
     private List<PropertyTypeResponse> propertyTypes;
     private List<GeographyCountryResponse> geography;
+    private List<AdditionalServiceLookupResponse> additionalServices;
 }
 

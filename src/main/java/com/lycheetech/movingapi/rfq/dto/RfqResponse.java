@@ -3,7 +3,7 @@ package com.lycheetech.movingapi.rfq.dto;
 import lombok.Builder;
 import lombok.Data;
 
-import com.lycheetech.movingapi.rfq.AdditionalServiceType;
+import com.lycheetech.movingapi.rfq.TimeWindow;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,6 +27,7 @@ public class RfqResponse {
     private Long originMetroAreaId;
     private String originMetroAreaName;
     private LocalDate moveDate;
+    private TimeWindow timeWindow;
     private Integer roomsToMove;
     // Backend-calculated truck/crew sizing estimate - see
     // RfqService.calculateEstimatedCubicFeet; never client-supplied.
@@ -34,7 +35,7 @@ public class RfqResponse {
     private boolean isFlexibleDate;
     private String notes;
     private List<SpecialtyItem> specialtyItems;
-    private List<AdditionalServiceType> additionalServices;
+    private List<RfqAdditionalServiceResponse> additionalServices;
     // Estimated driving distance (km) between origin and destination, via
     // Google Distance Matrix API; null if unavailable.
     private BigDecimal estimatedDistanceKm;

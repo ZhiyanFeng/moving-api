@@ -8,6 +8,7 @@ import com.lycheetech.movingapi.rfq.dto.RfqAddress;
 import com.lycheetech.movingapi.rfq.dto.RfqRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqResponse;
 import com.lycheetech.movingapi.rfq.RfqService;
+import com.lycheetech.movingapi.rfq.TimeWindow;
 import com.lycheetech.movingapi.user.User;
 import com.lycheetech.movingapi.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -93,6 +94,7 @@ class BidServiceIntegrationTest {
         request.setOriginAddress(address("123 Origin St"));
         request.setDestinationAddress(address("456 Destination Ave"));
         request.setMoveDate(LocalDate.now().plusDays(7));
+        request.setTimeWindow(TimeWindow.MORNING);
         request.setRoomsToMove(1);
         return request;
     }

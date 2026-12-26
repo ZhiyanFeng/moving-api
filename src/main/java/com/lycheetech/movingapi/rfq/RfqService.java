@@ -4,6 +4,9 @@ import com.lycheetech.movingapi.address.ParkingType;
 import com.lycheetech.movingapi.common.exception.BadRequestException;
 import com.lycheetech.movingapi.common.exception.ResourceNotFoundException;
 import com.lycheetech.movingapi.common.geo.GeoDistanceUtil;
+import com.lycheetech.movingapi.lookup.additionalservice.AdditionalService;
+import com.lycheetech.movingapi.lookup.additionalservice.AdditionalServiceRepository;
+import com.lycheetech.movingapi.lookup.additionalservice.AdditionalServiceService;
 import com.lycheetech.movingapi.lookup.geo.GeographyResolutionService;
 import com.lycheetech.movingapi.lookup.geo.GeographyService;
 import com.lycheetech.movingapi.lookup.geo.MetroArea;
@@ -17,6 +20,7 @@ import com.lycheetech.movingapi.media.MediaService;
 import com.lycheetech.movingapi.notification.event.NotificationEventType;
 import com.lycheetech.movingapi.notification.event.RfqNotificationEvent;
 import com.lycheetech.movingapi.rfq.dto.RfqAddress;
+import com.lycheetech.movingapi.rfq.dto.RfqAdditionalServiceResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqLookupsResponse;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqPhotoResponse;
@@ -36,8 +40,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +61,8 @@ public class RfqService {
     private final GeographyResolutionService geographyResolutionService;
     private final GeographyService geographyService;
     private final MovingServiceService movingServiceService;
+    private final AdditionalServiceRepository additionalServiceRepository;
+    private final AdditionalServiceService additionalServiceService;
     private final MediaService mediaService;
     private final SqsTemplate sqsTemplate;
 
@@ -109,6 +118,7 @@ public class RfqService {
                         .map(this::toPropertyTypeResponse)
                         .toList())
                 .geography(geographyService.findAll())
+                .additionalServices(additionalServiceService.findAllForLookup())
                 .build();
     }
 
@@ -131,6 +141,7 @@ public class RfqService {
                 .originAddress(request.getOriginAddress())
                 .destinationAddress(request.getDestinationAddress())
                 .moveDate(request.getMoveDate())
+                .timeWindow(request.getTimeWindow())
                 .roomsToMove(request.getRoomsToMove())
                 .estimatedCubicFeet(calculateEstimatedCubicFeet(service, originPropertyType, request.getRoomsToMove()))
                 .isFlexibleDate(request.isFlexibleDate())
@@ -141,7 +152,7 @@ public class RfqService {
             rfqBuilder.specialtyItems(request.getSpecialtyItems());
         }
         if (request.getAdditionalServices() != null) {
-            rfqBuilder.additionalServices(request.getAdditionalServices());
+            rfqBuilder.additionalServices(resolveAdditionalServices(request.getAdditionalServices(), service.getId()));
         }
         Rfq rfq = rfqBuilder.build();
 
@@ -174,6 +185,7 @@ public class RfqService {
         rfq.setOriginAddress(request.getOriginAddress());
         rfq.setDestinationAddress(request.getDestinationAddress());
         rfq.setMoveDate(request.getMoveDate());
+        rfq.setTimeWindow(request.getTimeWindow());
         rfq.setRoomsToMove(request.getRoomsToMove());
         rfq.setEstimatedCubicFeet(calculateEstimatedCubicFeet(service, originPropertyType, request.getRoomsToMove()));
         rfq.setFlexibleDate(request.isFlexibleDate());
@@ -184,7 +196,7 @@ public class RfqService {
             rfq.setSpecialtyItems(request.getSpecialtyItems());
         }
         if (request.getAdditionalServices() != null) {
-            rfq.setAdditionalServices(request.getAdditionalServices());
+            rfq.setAdditionalServices(resolveAdditionalServices(request.getAdditionalServices(), service.getId()));
         }
         Rfq savedRfq = rfqRepository.save(rfq);
 
@@ -231,6 +243,38 @@ public class RfqService {
     private MovingService resolveService(Long serviceId) {
         return movingServiceRepository.findById(serviceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Moving service not found: " + serviceId));
+    }
+
+    // Resolves and validates the client-supplied additional-service codes in
+    // two queries total (no N+1 regardless of how many codes are passed):
+    // 1) confirms every code exists and is active, 2) confirms every
+    // resolved service is actually mapped to this RFQ's moving service in
+    // moving_service_additional_services. Dedupes the incoming codes first
+    // since the client may send repeats.
+    private Set<AdditionalService> resolveAdditionalServices(List<String> codes, Long movingServiceId) {
+        if (codes == null || codes.isEmpty()) {
+            return new LinkedHashSet<>();
+        }
+        Set<String> distinctCodes = new LinkedHashSet<>(codes);
+
+        List<AdditionalService> resolved = additionalServiceRepository.findByCodeInAndIsActiveTrue(distinctCodes);
+        if (resolved.size() != distinctCodes.size()) {
+            Set<String> foundCodes = resolved.stream().map(AdditionalService::getCode)
+                    .collect(Collectors.toSet());
+            Set<String> unknown = distinctCodes.stream().filter(code -> !foundCodes.contains(code))
+                    .collect(Collectors.toSet());
+            throw new BadRequestException("Unknown or inactive additional service code(s): " + unknown);
+        }
+
+        Set<String> applicableCodes = additionalServiceRepository.findApplicableCodes(movingServiceId, distinctCodes);
+        Set<String> inapplicable = distinctCodes.stream().filter(code -> !applicableCodes.contains(code))
+                .collect(Collectors.toSet());
+        if (!inapplicable.isEmpty()) {
+            throw new BadRequestException(
+                    "Additional service(s) not applicable to the selected moving service: " + inapplicable);
+        }
+
+        return new LinkedHashSet<>(resolved);
     }
 
     private BigDecimal estimateDistanceKm(RfqAddress origin, RfqAddress destination) {
@@ -350,16 +394,26 @@ public class RfqService {
                 .originMetroAreaId(rfq.getOriginMetroArea() != null ? rfq.getOriginMetroArea().getId() : null)
                 .originMetroAreaName(rfq.getOriginMetroArea() != null ? rfq.getOriginMetroArea().getName() : null)
                 .moveDate(rfq.getMoveDate())
+                .timeWindow(rfq.getTimeWindow())
                 .roomsToMove(rfq.getRoomsToMove())
                 .estimatedCubicFeet(rfq.getEstimatedCubicFeet())
                 .isFlexibleDate(rfq.isFlexibleDate())
                 .notes(rfq.getNotes())
                 .specialtyItems(rfq.getSpecialtyItems())
-                .additionalServices(rfq.getAdditionalServices())
+                .additionalServices(toAdditionalServiceResponses(rfq.getAdditionalServices()))
                 .estimatedDistanceKm(rfq.getEstimatedDistanceKm())
                 .photos(findPhotosByRfq(rfq.getId()))
                 .createdAt(rfq.getCreatedAt())
                 .build();
+    }
+
+    private List<RfqAdditionalServiceResponse> toAdditionalServiceResponses(Set<AdditionalService> additionalServices) {
+        return additionalServices.stream()
+                .map(service -> RfqAdditionalServiceResponse.builder()
+                        .code(service.getCode())
+                        .label(service.getLabel())
+                        .build())
+                .toList();
     }
 
     private RfqPhoto toPhotoEntity(Rfq rfq, RfqPhotoRequest request) {

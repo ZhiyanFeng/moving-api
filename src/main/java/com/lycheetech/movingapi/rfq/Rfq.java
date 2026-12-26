@@ -1,6 +1,7 @@
 package com.lycheetech.movingapi.rfq;
 
 import com.lycheetech.movingapi.common.audit.BaseEntity;
+import com.lycheetech.movingapi.lookup.additionalservice.AdditionalService;
 import com.lycheetech.movingapi.lookup.geo.MetroArea;
 import com.lycheetech.movingapi.lookup.movingservice.MovingService;
 import com.lycheetech.movingapi.rfq.dto.RfqAddress;
@@ -17,7 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -68,6 +71,11 @@ public class Rfq extends BaseEntity {
     @Column(name = "move_date", nullable = false)
     private LocalDate moveDate;
 
+    // Customer-selected preferred time of day for the move - see TimeWindow.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "time_window", nullable = false, length = 20)
+    private TimeWindow timeWindow;
+
     // Customer-selected move size (0 = Studio/Few Specific Items/Storage,
     // 1 = 1 Bed/Single Room, 2 = 2 Bed, etc.) - see
     // RfqService.calculateEstimatedCubicFeet.
@@ -96,13 +104,17 @@ public class Rfq extends BaseEntity {
     @Builder.Default
     private List<SpecialtyItem> specialtyItems = new ArrayList<>();
 
-    // Optional extra services selected from the fixed catalog in
-    // AdditionalServiceType (e.g. packing help), captured as a JSON array
-    // since there is no need for a join table on this small, fixed set.
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "additional_services", nullable = false, columnDefinition = "jsonb")
+    // Optional extra services selected from the additional_services catalog
+    // (e.g. Assembly & Disassembly), restricted to those mapped to this
+    // RFQ's service in moving_service_additional_services - see
+    // RfqService.resolveAdditionalServices.
     @Builder.Default
-    private List<AdditionalServiceType> additionalServices = new ArrayList<>();
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "rfq_additional_services",
+            joinColumns = @JoinColumn(name = "rfq_id"),
+            inverseJoinColumns = @JoinColumn(name = "additional_service_id"))
+    private Set<AdditionalService> additionalServices = new HashSet<>();
 
     // Driving distance fetched once from the Google Distance Matrix API at
     // create/update time; null if coordinates are missing or the API call fails.

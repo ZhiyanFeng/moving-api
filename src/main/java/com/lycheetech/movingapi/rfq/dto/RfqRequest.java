@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 
-import com.lycheetech.movingapi.rfq.AdditionalServiceType;
+import com.lycheetech.movingapi.rfq.TimeWindow;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +31,10 @@ public class RfqRequest {
     @Future
     private LocalDate moveDate;
 
+    // Customer-selected preferred time of day for the move.
+    @NotNull
+    private TimeWindow timeWindow;
+
     // Customer-selected move size (0 = Studio / Few Specific Items /
     // Storage, 1 = 1 Bed / Single Room, 2 = 2 Bed, etc.), used with
     // originAddress.propertyType to calculate estimatedCubicFeet on the
@@ -49,9 +53,11 @@ public class RfqRequest {
     @Valid
     private List<SpecialtyItem> specialtyItems;
 
-    // Optional extra services the customer selected (e.g. packing help);
-    // defaults to an empty list in the service layer when omitted.
-    private List<AdditionalServiceType> additionalServices;
+    // Optional extra service codes the customer selected (e.g.
+    // "ASSEMBLY_DISASSEMBLY"), resolved/validated against the
+    // additional_services catalog in RfqService.resolveAdditionalServices;
+    // defaults to an empty set when omitted.
+    private List<String> additionalServices;
 
     // S3 object keys collected from the wizard's presign-and-upload steps,
     // submitted together at final RFQ creation so photos are attached

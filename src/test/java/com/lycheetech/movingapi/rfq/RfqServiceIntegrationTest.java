@@ -3,6 +3,7 @@ package com.lycheetech.movingapi.rfq;
 import com.lycheetech.movingapi.rfq.dto.RfqAddress;
 import com.lycheetech.movingapi.rfq.dto.RfqRequest;
 import com.lycheetech.movingapi.rfq.dto.RfqResponse;
+import com.lycheetech.movingapi.rfq.dto.RfqAdditionalServiceResponse;
 import com.lycheetech.movingapi.user.User;
 import com.lycheetech.movingapi.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -15,12 +16,13 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Exercises the rfqs.is_flexible_date / rfqs.additional_services JSONB
- * columns end-to-end through RfqService, against the real Postgres instance
- * (Flyway-migrated), so the Hibernate JSON mapping is actually verified
- * rather than just compiled.
+ * Exercises the rfqs.is_flexible_date / rfqs.time_window columns and the
+ * rfq_additional_services junction end-to-end through RfqService, against
+ * the real Postgres instance (Flyway-migrated), so the Hibernate mapping is
+ * actually verified rather than just compiled.
  */
 @SpringBootTest
 @Transactional
@@ -41,20 +43,20 @@ class RfqServiceIntegrationTest {
 
         RfqRequest request = baseRequest();
         request.setFlexibleDate(true);
-        request.setAdditionalServices(List.of(
-                AdditionalServiceType.FURNITURE_DISASSEMBLY,
-                AdditionalServiceType.PACKING_HELP));
+        request.setAdditionalServices(List.of("ASSEMBLY_DISASSEMBLY", "PACKING_UNPACKING"));
 
         RfqResponse created = rfqService.create(user.getCognitoSub(), request);
 
         assertThat(created.isFlexibleDate()).isTrue();
         assertThat(created.getAdditionalServices())
-                .containsExactly(AdditionalServiceType.FURNITURE_DISASSEMBLY, AdditionalServiceType.PACKING_HELP);
+                .extracting(RfqAdditionalServiceResponse::getCode)
+                .containsExactlyInAnyOrder("ASSEMBLY_DISASSEMBLY", "PACKING_UNPACKING");
 
         RfqResponse fetched = rfqService.findById(created.getId());
         assertThat(fetched.isFlexibleDate()).isTrue();
         assertThat(fetched.getAdditionalServices())
-                .containsExactly(AdditionalServiceType.FURNITURE_DISASSEMBLY, AdditionalServiceType.PACKING_HELP);
+                .extracting(RfqAdditionalServiceResponse::getCode)
+                .containsExactlyInAnyOrder("ASSEMBLY_DISASSEMBLY", "PACKING_UNPACKING");
     }
 
     @Test
@@ -83,12 +85,35 @@ class RfqServiceIntegrationTest {
 
         RfqRequest updateRequest = baseRequest();
         updateRequest.setFlexibleDate(true);
-        updateRequest.setAdditionalServices(List.of(AdditionalServiceType.MOVING_BLANKETS));
+        updateRequest.setAdditionalServices(List.of("MOVING_BLANKETS"));
 
         RfqResponse updated = rfqService.update(created.getId(), updateRequest);
 
         assertThat(updated.isFlexibleDate()).isTrue();
-        assertThat(updated.getAdditionalServices()).containsExactly(AdditionalServiceType.MOVING_BLANKETS);
+        assertThat(updated.getAdditionalServices())
+                .extracting(RfqAdditionalServiceResponse::getCode)
+                .containsExactly("MOVING_BLANKETS");
+    }
+
+    @Test
+    void create_rejectsUnknownAdditionalServiceCode() {
+        User user = userRepository.save(testUser());
+        RfqRequest request = baseRequest();
+        request.setAdditionalServices(List.of("NOT_A_REAL_CODE"));
+
+        assertThatThrownBy(() -> rfqService.create(user.getCognitoSub(), request))
+                .hasMessageContaining("Unknown or inactive additional service code(s)");
+    }
+
+    @Test
+    void create_rejectsAdditionalServiceNotApplicableToService() {
+        User user = userRepository.save(testUser());
+        RfqRequest request = baseRequest();
+        request.setServiceId(movingServiceRepository.findByCode("TRASH_GARBAGE").orElseThrow().getId());
+        request.setAdditionalServices(List.of("ASSEMBLY_DISASSEMBLY"));
+
+        assertThatThrownBy(() -> rfqService.create(user.getCognitoSub(), request))
+                .hasMessageContaining("not applicable to the selected moving service");
     }
 
     @Test
@@ -116,6 +141,7 @@ class RfqServiceIntegrationTest {
         request.setOriginAddress(address("123 Origin St"));
         request.setDestinationAddress(address("456 Destination Ave"));
         request.setMoveDate(LocalDate.now().plusDays(7));
+        request.setTimeWindow(TimeWindow.MORNING);
         request.setRoomsToMove(1);
         return request;
     }
@@ -138,3 +164,4 @@ class RfqServiceIntegrationTest {
                 .build();
     }
 }
+
